@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/ACM.Curio.Tests/ACM.Curio.Tests.csproj" />
+  <Project Path="src/ACM.Curio/ACM.Curio.csproj" />
+</Solution>

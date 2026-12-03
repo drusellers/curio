@@ -542,6 +542,29 @@ Dru interrupted the next binding task to request a SQL playground inside the doc
 - Real headless Chrome checks passed seven examples, AST/stats rendering, keyboard parse, EOF focus, malicious literal text without DOM execution, edit invalidation, a deliberately delayed stale-response race, offline recovery, mobile overflow/layout, example deep links, and no-JavaScript references/fallback. Desktop/mobile screenshots were inspected.
 - A Release-published CLI served all six references and embedded assets from an unrelated empty directory; real example/API calls and foreign-origin rejection passed. The same browser workflow passed against the published build, no database/files were created, and Ctrl+C shutdown succeeded. Temporary smoke artifacts were removed.
 
+## Engine source organization and namespace quality pass
+
+### Scope and audit
+
+Dru requested a quality pass through src/ACM.Curio: dedicated files per class, a column-type folder/namespace, and an index folder/namespace. The audit found 27 engine source files, seven of which bundled multiple top-level types, plus nested variants/operators/implementation helpers. This interrupted feature work only for organization; SQL SELECT binding/execution remains next. PEG and SQL syntax libraries were not reorganized.
+
+### Completed changes
+
+- Split engine classes, records, structs, interfaces, and enums into dedicated named files. There are now 82 distinct declared types across 83 source files; CurioQuery retains its existing two method-group partial files. Nested variants/helpers have their own Outer.Inner.cs files, with partial ancestor containers preserving qualified API names, visibility, constructors, and private implementation access rather than promoting helpers to public types.
+- Added Types/ with namespace ACM.Curio.Types: CurioColumnType, CurioColumn, CurioValue and its six nested variants, CurioTemporal, and shared CurioValueComparer (11 files). Record/codecs, table schema/IDs/rows, and query models remain in the root engine namespace.
+- Added Indexes/ with namespace ACM.Curio.Indexes: CurioIndexCatalog, CurioIndex, CurioIndexDefinition, CurioIndexInfo, and internal CurioBPlusTree with its three helper records (eight files). Index metadata is no longer bundled into scalar comparison code.
+- Extracted buffer source/stats/leases/frame, table models, expression/predicate/bound models, query operators/budgets/options, page-header enums, file constraints, and read-scope helpers. Renamed the remaining CurioExpressions implementation file to CurioExpressionBinder.cs. This is a source layout/namespace change, not a rewrite of these mechanisms.
+- Updated engine, CLI, and test consumers with explicit Types/Indexes imports. Public namespace moves intentionally require C# callers to update imports/rebuild; no obsolete root aliases or test-only global imports hide the change. Nested spellings such as CurioValue.Int64, CurioPredicate.Compare, and CurioPageHeader.CurioFormatVersion remain intact.
+- Added four Roslyn-based source-organization guards: one implemented type per named file (allowing partial scoping ancestors), folder/namespace alignment, exclusive Types/Indexes ownership, and retained nested API/storage codes. Compiler references come from the required .NET SDK in the test project only; production assemblies acquire no Roslyn dependency.
+- Updated README, type/index/table/query examples, namespace migration notes, and contributor rules. Forward feature plans were left unchanged. No scalar tags, type codes, filenames, page/record/catalog/index versions, storage formats, or intended runtime behavior changed.
+
+### Evidence
+
+- A syntax-token audit before/after confirmed all 385 explicit method, constructor, property, field, and enum-member token sequences and declaring-type paths (excluding the intentional namespace relocation) are identical.
+- dotnet test --no-restore and dotnet test --no-restore -c Release: all 625 tests pass (83 PEG, 117 SQL, 425 database/CLI/docs), with no warnings/failures/skips. git diff --check is clean.
+- Built a pre-refactor CLI from the committed source in a canonical-path temporary checkout. Its persisted nullable/text/int64/temporal tables and duplicate-key/instant indexes were read by the refactored CLI with identical catalog/table/query/index JSON and unchanged read-only database hashes. The pre-refactor reader also accepted new table writes and rebuilt indexes from the refactored binary.
+- An unrelated C# consumer referenced only the refactored engine DLL, imported the new Types/Indexes namespaces, and exercised nested scalar construction, table creation/insertion, index metadata/lookup, and temporal parsing. Temporary source/smoke artifacts were removed.
+
 ## Entry template
 
 Future entries should capture:

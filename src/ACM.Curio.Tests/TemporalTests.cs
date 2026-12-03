@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Data.Common;
 using ACM.Curio.Cli;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio.Tests;
 
 [TestFixture]

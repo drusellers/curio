@@ -1,3 +1,5 @@
+using ACM.Curio.Types;
+
 namespace ACM.Curio;
 
 /// <summary>An immutable, ordered row of scalar values, without names or a schema.</summary>

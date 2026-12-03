@@ -50,6 +50,9 @@ Syntax/payload errors return exit code 2 before opening storage. Schema/access-p
 The API composes immutable pipelines in the order requested:
 
 ```csharp
+using ACM.Curio;
+using ACM.Curio.Types;
+
 var table = connection.OpenTable("people");
 var query = CurioQuery.TableScan(table)
     .Where(new CurioPredicate.Compare(

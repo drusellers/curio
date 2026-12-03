@@ -2,6 +2,8 @@ using System.Data.Common;
 using ACM.Curio.Cli;
 using System.Text.Json;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio.Tests;
 
 [TestFixture]

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace ACM.Curio;
+namespace ACM.Curio.Types;
 
 public static class CurioTemporal
 {

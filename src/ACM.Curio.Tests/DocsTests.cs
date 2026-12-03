@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio.Tests;
 
 [TestFixture]

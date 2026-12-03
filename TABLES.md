@@ -72,6 +72,9 @@ Table APIs are synchronous. `Scan()` materializes a read-only list; `EnumerateRo
 ## C# usage
 
 ```csharp
+using ACM.Curio;
+using ACM.Curio.Types;
+
 using var connection = CurioConnection.Open("Data Source=./data/tables-demo");
 var schema = new CurioTableSchema("people",
     new CurioColumn("id", CurioColumnType.Int64),

@@ -1,7 +1,7 @@
 namespace ACM.Curio;
 
 /// <summary>Serialized managed-read scopes, not a lock manager or transaction system.</summary>
-internal sealed class CurioReadGuard(Action ensureOpen, CurioBufferPool pool)
+internal sealed partial class CurioReadGuard(Action ensureOpen, CurioBufferPool pool)
 {
     internal int Readers { get; private set; }
     internal IDisposable Enter()
@@ -16,10 +16,5 @@ internal sealed class CurioReadGuard(Action ensureOpen, CurioBufferPool pool)
     {
         ensureOpen();
         if (Readers != 0) throw new CurioException("Dispose active read cursors before mutating or closing this connection.");
-    }
-    sealed class Scope(CurioReadGuard owner) : IDisposable
-    {
-        bool _disposed;
-        public void Dispose() { if (_disposed) return; _disposed = true; owner.Readers--; }
     }
 }

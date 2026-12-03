@@ -4,6 +4,8 @@ using System.Text;
 using System.Text.Json;
 using ACM.Curio.Cli.Documentation;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio.Cli;
 
 public static class CliApplication

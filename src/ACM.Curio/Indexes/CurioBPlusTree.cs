@@ -1,11 +1,10 @@
-namespace ACM.Curio;
+using ACM.Curio.Types;
 
-internal static class CurioBPlusTree
+namespace ACM.Curio.Indexes;
+
+internal static partial class CurioBPlusTree
 {
     internal const int MaxKeyBytes = 512;
-    sealed record Item(CurioValue? Minimum, byte[] Bytes);
-    sealed record Child(CurioValue? Minimum, uint Page);
-    internal sealed record Header(uint RootPage, int Height, long Entries);
 
     internal static void CheckKey(CurioValue key, CurioColumn column)
     {

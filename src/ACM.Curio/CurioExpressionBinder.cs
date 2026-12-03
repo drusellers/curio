@@ -1,50 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio;
-
-public enum CurioTruth { False, True, Unknown }
-public enum CurioComparison { Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual }
-
-public abstract record CurioScalarExpression
-{
-    private CurioScalarExpression() { }
-    public sealed record Column(string Name) : CurioScalarExpression;
-    public sealed record Literal(CurioValue Value) : CurioScalarExpression;
-}
-
-public abstract record CurioPredicate
-{
-    private CurioPredicate() { }
-    public sealed record Compare(CurioScalarExpression Left, CurioComparison Comparison, CurioScalarExpression Right) : CurioPredicate;
-    public sealed record IsNull(CurioScalarExpression Expression, bool Negated = false) : CurioPredicate;
-    public sealed record And(CurioPredicate Left, CurioPredicate Right) : CurioPredicate;
-    public sealed record Or(CurioPredicate Left, CurioPredicate Right) : CurioPredicate;
-    public sealed record Not(CurioPredicate Operand) : CurioPredicate;
-    public sealed record Constant(CurioTruth Value) : CurioPredicate;
-}
-
-public sealed record CurioProjection(string Name, CurioScalarExpression Expression);
-public sealed record CurioResultColumn(string Name, CurioColumnType? Type, bool IsNullable);
-public sealed record CurioQueryRow
-{
-    public CurioQueryRow(CurioRecordId sourceId, CurioRecord record) : this([sourceId], record) { }
-    public CurioQueryRow(IReadOnlyList<CurioRecordId> sourceIds, CurioRecord record)
-    {
-        ArgumentNullException.ThrowIfNull(sourceIds); ArgumentNullException.ThrowIfNull(record);
-        if (sourceIds.Count == 0) throw new CurioException("A query row requires source lineage.");
-        SourceIds = Array.AsReadOnly(sourceIds.ToArray()); Record = record;
-    }
-    // Compatibility for single-source callers; joins expose every contributing ID in SourceIds.
-    public CurioRecordId SourceId => SourceIds[0];
-    public IReadOnlyList<CurioRecordId> SourceIds { get; }
-    public CurioRecord Record { get; }
-    public void Deconstruct(out CurioRecordId sourceId, out CurioRecord record) { sourceId = SourceId; record = Record; }
-}
-public sealed record CurioQueryPlan(string Kind, string Description, IReadOnlyList<CurioQueryPlan> Inputs);
-
-internal sealed record CurioBoundScalar(CurioColumnType? Type, bool Nullable, string Description, Func<CurioQueryRow, CurioValue> Evaluate);
-internal sealed record CurioBoundPredicate(string Description, Func<CurioQueryRow, CurioTruth> Evaluate);
 
 internal static class CurioExpressionBinder
 {

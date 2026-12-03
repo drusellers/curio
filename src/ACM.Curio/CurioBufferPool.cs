@@ -1,28 +1,8 @@
 namespace ACM.Curio;
 
-public interface ICurioPageSource
-{
-    string Identity { get; }
-    Task<CurioPage> ReadAsync(uint page, CancellationToken ct = default);
-    Task WriteAsync(CurioPage page, CancellationToken ct = default);
-    Task FlushAsync(CancellationToken ct = default);
-}
-
-public sealed record CurioBufferStats(long Hits, long Misses, long Reads, long Writes, long Evictions,
-    int Frames, int DirtyFrames, int PinnedFrames, int Capacity);
-
 /// <summary>Serialized, bounded LRU cache. Leases own snapshots; publishing requires MarkDirty.</summary>
-public sealed class CurioBufferPool : IDisposable
+public sealed partial class CurioBufferPool : IDisposable
 {
-    internal sealed class Frame(ICurioPageSource source, uint number, CurioPage page)
-    {
-        internal readonly ICurioPageSource Source = source;
-        internal readonly uint Number = number;
-        internal CurioPage Page = page;
-        internal int Pins;
-        internal bool Dirty;
-        internal long Stamp, Version;
-    }
     readonly Dictionary<(string File, uint Page), Frame> _frames = new();
     readonly int _capacity;
     long _clock, _hits, _misses, _reads, _writes, _evictions;
@@ -134,24 +114,4 @@ public sealed class CurioBufferPool : IDisposable
         _frames.Clear();
         _disposed = true;
     }
-}
-
-public sealed class CurioPageLease : IDisposable
-{
-    readonly CurioBufferPool _pool;
-    readonly CurioBufferPool.Frame _frame;
-    long _version;
-    bool _disposed;
-    readonly CurioPage _page;
-    internal CurioPageLease(CurioBufferPool pool, CurioBufferPool.Frame frame, CurioPage page)
-    { _pool = pool; _frame = frame; _page = page; _version = frame.Version; }
-    public CurioPage Page { get { ObjectDisposedException.ThrowIf(_disposed, this); return _page; } }
-    public void MarkDirty() => Replace(Page);
-    internal void Replace(CurioPage page)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        _pool.Publish(_frame, page, _version);
-        _version = _frame.Version;
-    }
-    public void Dispose() { if (_disposed) return; _disposed = true; _pool.Release(_frame); }
 }

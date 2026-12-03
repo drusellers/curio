@@ -1,3 +1,5 @@
+using ACM.Curio.Indexes;
+
 namespace ACM.Curio;
 
 /// <summary>A schema-validated, unordered heap of typed records in its own page file.</summary>

@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
 
+using ACM.Curio.Types;
+
 namespace ACM.Curio;
 
 /// <summary>Deterministic typed record encoding, independent of the page header. See FORMAT.md.</summary>

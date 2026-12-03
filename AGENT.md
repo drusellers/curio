@@ -33,6 +33,8 @@ An explicit user-directed change can interrupt the current task. Record the chan
 - Public database connections address a directory using `Data Source=<directory>`. Initially, that directory contains `primary.dat`; `CurioFile` remains the low-level page-file abstraction.
 - Keep the engine local and single-process, with one exclusive connection per database and no concurrent operations on a connection for now.
 - Favor BCL file streams, byte buffers, spans, and explicit numeric encoding.
+- In `src/ACM.Curio`, give each class/record/struct/interface/enum a dedicated named file. Nested types may use partial scoping containers to preserve API names/accessibility; do not bundle another implementation into that container.
+- Put engine column/value types in `Types/` / `ACM.Curio.Types`, and index APIs/implementation/metadata in `Indexes/` / `ACM.Curio.Indexes`. Use explicit imports in consumers; avoid root-namespace compatibility aliases or test-only global imports that hide dependency boundaries.
 - Avoid ORMs, embedded database engines, database file libraries, and serializers that hide the mechanism being implemented.
 - Avoid abstractions before their invariants are understood.
 - Use big-endian encoding and document every on-disk layout.

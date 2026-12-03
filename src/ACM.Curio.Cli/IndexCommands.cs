@@ -1,3 +1,5 @@
+using ACM.Curio.Types;
+
 namespace ACM.Curio.Cli;
 
 internal static class IndexCommands

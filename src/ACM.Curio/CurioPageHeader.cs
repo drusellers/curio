@@ -11,7 +11,7 @@ namespace ACM.Curio;
 /// | `7` | Reserved | byte value `0` |
 /// | `8..12` | Page number | unsigned 32-bit integer, big-endian |
 /// </summary>
-public class CurioPageHeader
+public partial class CurioPageHeader
 {
     public const int Length = 12;
 
@@ -106,17 +106,5 @@ public class CurioPageHeader
         
         // Write Page Number
         BinaryPrimitives.WriteUInt32BigEndian(destination.Slice(8,4), PageNumber);
-    }
-
-    
-    public enum CurioPageKind : byte
-    {
-        Empty = 0
-    }
-
-    public enum CurioFormatVersion : ushort
-    {
-        Initial = 1,
-        MutableSlots = 2
     }
 }

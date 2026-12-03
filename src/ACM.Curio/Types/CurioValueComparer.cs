@@ -1,6 +1,6 @@
-namespace ACM.Curio;
+namespace ACM.Curio.Types;
 
-/// <summary>Index ordering: ordinal UTF-16 text; datetimez compares instants, not retained offsets.</summary>
+/// <summary>Shared scalar ordering: ordinal UTF-16 text; datetimez compares instants, not retained offsets.</summary>
 public sealed class CurioValueComparer : IComparer<CurioValue>
 {
     public static CurioValueComparer Instance { get; } = new();
@@ -14,6 +14,3 @@ public sealed class CurioValueComparer : IComparer<CurioValue>
         _ => throw new CurioException("Index keys must be non-null values of the same type."),
     };
 }
-
-public sealed record CurioIndexDefinition(uint Id, string Name, uint TableId, int Column);
-public sealed record CurioIndexInfo(uint RootPage, int Height, long Entries, uint Pages);

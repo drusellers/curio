@@ -1,14 +1,11 @@
+using ACM.Curio.Types;
+using ACM.Curio.Indexes;
+
 namespace ACM.Curio;
 
 /// <summary>Immutable, bound pull-based operator pipeline. No SQL parsing or automatic planning.</summary>
 public sealed partial class CurioQuery
 {
-    interface IOperator
-    {
-        IReadOnlyList<CurioResultColumn> Columns { get; }
-        CurioQueryPlan Plan { get; }
-        IEnumerable<CurioQueryRow> Execute();
-    }
     public const int MaxOperators = 24;
     readonly IOperator _root;
     readonly Action _ensureOpen;
@@ -68,72 +65,4 @@ public sealed partial class CurioQuery
 
     static CurioQueryPlan Plan(string kind, string description, params CurioQueryPlan[] children) =>
         new(kind, description, Array.AsReadOnly(children));
-
-    sealed class ScanOperator : IOperator
-    {
-        readonly CurioTable _table;
-        readonly CurioIndex? _index;
-        readonly CurioValue? _lower, _upper;
-        public ScanOperator(CurioTable table, CurioIndex? index, CurioValue? lower, CurioValue? upper)
-        {
-            _table = table; _index = index; _lower = lower; _upper = upper;
-            Columns = Array.AsReadOnly(table.Schema.Columns.Select(column => new CurioResultColumn(column.Name, column.Type, column.IsNullable)).ToArray());
-            var identity = $"table={table.Schema.Name}; tableId={table.Definition.Id}; database={table.DatabaseIdentity}";
-            Plan = CurioQuery.Plan(index is null ? "TableScan" : "IndexScan", index is null ? identity :
-                $"{identity}; index={index.Definition.Name}; lower={CurioExpressionBinder.Describe(lower)}; upper={CurioExpressionBinder.Describe(upper)}; null keys omitted");
-        }
-        public IReadOnlyList<CurioResultColumn> Columns { get; }
-        public CurioQueryPlan Plan { get; }
-        public IEnumerable<CurioQueryRow> Execute()
-        {
-            var rows = _index is null ? _table.EnumerateRows() : _index.EnumerateRange(_lower, _upper);
-            foreach (var row in rows) yield return new CurioQueryRow(row.Id, row.Record);
-        }
-    }
-
-    sealed class FilterOperator(IOperator source, CurioBoundPredicate predicate) : IOperator
-    {
-        public IReadOnlyList<CurioResultColumn> Columns => source.Columns;
-        public CurioQueryPlan Plan { get; } = CurioQuery.Plan("Filter", predicate.Description, source.Plan);
-        public IEnumerable<CurioQueryRow> Execute()
-        {
-            foreach (var row in source.Execute())
-                if (predicate.Evaluate(row) == CurioTruth.True) yield return row;
-        }
-    }
-
-    sealed class ProjectionOperator : IOperator
-    {
-        readonly IOperator _source;
-        readonly CurioBoundScalar[] _expressions;
-        public ProjectionOperator(IOperator source, (string Name, CurioBoundScalar Scalar)[] projections)
-        {
-            _source = source; _expressions = projections.Select(projection => projection.Scalar).ToArray();
-            Columns = Array.AsReadOnly(projections.Select(projection => new CurioResultColumn(projection.Name, projection.Scalar.Type, projection.Scalar.Nullable)).ToArray());
-            Plan = CurioQuery.Plan("Project", string.Join(", ", projections.Select(projection => $"{projection.Name}={projection.Scalar.Description}")), source.Plan);
-        }
-        public IReadOnlyList<CurioResultColumn> Columns { get; }
-        public CurioQueryPlan Plan { get; }
-        public IEnumerable<CurioQueryRow> Execute()
-        {
-            foreach (var row in _source.Execute())
-                yield return new CurioQueryRow(row.SourceIds, new CurioRecord(_expressions.Select(expression => expression.Evaluate(row)).ToArray()));
-        }
-    }
-
-    sealed class LimitOperator(IOperator source, int count) : IOperator
-    {
-        public IReadOnlyList<CurioResultColumn> Columns => source.Columns;
-        public CurioQueryPlan Plan { get; } = CurioQuery.Plan("Limit", count.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Plan);
-        public IEnumerable<CurioQueryRow> Execute()
-        {
-            if (count == 0) yield break; // Do not even acquire the input enumerator/read scope.
-            using var cursor = source.Execute().GetEnumerator();
-            for (var index = 0; index < count; index++)
-            {
-                if (!cursor.MoveNext()) yield break;
-                yield return cursor.Current;
-            }
-        }
-    }
 }

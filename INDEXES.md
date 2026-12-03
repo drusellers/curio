@@ -19,6 +19,23 @@ Quote `'*'` to request an unbounded endpoint without shell expansion. Explicit n
 
 `find` and `range` return rows, node visit counts, and cache statistics. They navigate the tree and follow only the relevant leaf chain rather than scanning/decoding the whole table. Returned rows are fetched and schema-validated by ID. The [relational executor](QUERIES.md) can compose explicit index scans with filters/projections/limits; it does not choose indexes automatically. The separate [SQL parser](SQL.md) is syntax-only; SQL binding/execution is not wired yet. `EnumerateRange()` pulls rows lazily and releases its read scope when completed/disposed; `Range()` remains a materialized compatibility API.
 
+## C# namespace and source layout
+
+Index APIs live in `ACM.Curio.Indexes`, under `src/ACM.Curio/Indexes/`: `CurioIndex`, `CurioIndexCatalog`, `CurioIndexDefinition`, and `CurioIndexInfo`. The internal `CurioBPlusTree` and its node/build helper records also live there, with dedicated files for each type. They no longer share files with scalar comparison code.
+
+```csharp
+using ACM.Curio;
+using ACM.Curio.Types;
+using ACM.Curio.Indexes;
+
+using var connection = CurioConnection.Open("Data Source=./data/index-demo");
+CurioIndex index = connection.Indexes.Open("by_instant");
+var rows = index.Find(CurioTemporal.Parse("datetimez", "2026-01-01T08:00:00Z"));
+CurioIndexInfo info = index.Info();
+```
+
+Existing callers must update namespace imports and rebuild. `CurioValueComparer` belongs to `ACM.Curio.Types` because predicates and sorting share its semantics; it is not index metadata. Namespace/file moves do not change index encodings, filenames, keys, maintenance, or repair behavior.
+
 ## Ordering and key limits
 
 | Type | Ordering |

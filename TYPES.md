@@ -2,6 +2,12 @@
 
 Curio typed records support the scalar variants below. [Tables](TABLES.md) enforce declared types and nullability; standalone records remain ordered, schemaless values. See [Storage](STORAGE.md) and [Page anatomy](PAGES.md) for the surrounding layers.
 
+## C# namespace and source layout
+
+Column/value APIs live in `ACM.Curio.Types`, under `src/ACM.Curio/Types/`: `CurioColumnType`, `CurioColumn`, `CurioValue`, `CurioTemporal`, and the shared `CurioValueComparer`. Each scalar variant has a dedicated file such as `Types/CurioValue.Int64.cs`. Partial containers preserve the nested spelling `CurioValue.Int64`, supported variant set, and constructor visibility.
+
+Add `using ACM.Curio.Types;` alongside `using ACM.Curio;` in callers. These types no longer live directly in the root namespace; existing C# callers must update imports and rebuild. Record codecs, table schemas, and record IDs remain in `ACM.Curio`. This source/API organization change does not alter persisted tags, column codes, bytes, or file versions.
+
 ## Supported scalar types
 
 | Type | C# value | Meaning and range | Tag | Field bytes including tag |
@@ -33,6 +39,9 @@ Null is an explicit value variant, not a CLR null reference. Null strings/arrays
 ## Record API and limits
 
 ```csharp
+using ACM.Curio;
+using ACM.Curio.Types;
+
 var row = new CurioRecord(CurioValue.Null,
     new CurioValue.Int64(42), new CurioValue.Text("hello 👋"),
     new CurioValue.DateTimeValue(new DateTime(2026, 1, 1)),

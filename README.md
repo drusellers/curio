@@ -2,7 +2,7 @@
 
 Curio is a learning exercise in building a small relational database management system in .NET. The goal is not to make a production database. The goal is to understand what higher-level database libraries normally hide: bytes on disk, page layouts, record placement, indexes, query execution, and durability.
 
-The coding harness implements and tests the C# engine, with Dru directing scope and reviewing design decisions. We keep the work incremental and document the contracts, physical behavior, and evidence behind each change. The repository contains a .NET 10 class library and NUnit test project.
+The coding harness implements and tests the C# engine, with Dru directing scope and reviewing design decisions. We keep the work incremental and document the contracts, physical behavior, and evidence behind each change. The repository contains .NET 10 engine, PEG, and SQL class libraries, a CLI, and separate NUnit test projects.
 
 ## Browse the documentation
 
@@ -40,6 +40,20 @@ By the end of the exercise, the learner should be able to explain and demonstrat
 - how expressions and a query executor operate before SQL syntax is added;
 - how a small SQL tokenizer and parser map into the executor;
 - why write-ahead logging, transactions, recovery, and concurrency are difficult.
+
+## Engine source layout
+
+The engine is `src/ACM.Curio` (separate from the PEG and SQL syntax libraries):
+
+| Folder / namespace | Responsibility |
+| --- | --- |
+| Root / `ACM.Curio` | Storage, buffers, records/codecs, tables/catalog, query pipeline, and supporting models. |
+| `Types/` / `ACM.Curio.Types` | Column declarations/type codes, scalar variants, temporal helpers, and shared scalar comparison. |
+| `Indexes/` / `ACM.Curio.Indexes` | Index handles/catalog/metadata and the internal B+ tree implementation. |
+
+Each declared class, record, struct, interface, and enum has a dedicated named file. Nested variants/helpers use partial scoping containers (`CurioValue.Int64.cs`, `CurioQuery.ScanOperator.cs`, etc.) to preserve visibility and qualified names. A scoping container contains only its nested declaration; implementation members stay in the owner's dedicated file(s). Roslyn-based checkout tests enforce this organization and folder/namespace alignment; compiler references are test-only and come from the required .NET SDK.
+
+C# callers should import `ACM.Curio.Types` and/or `ACM.Curio.Indexes` where needed; `using ACM.Curio;` alone no longer imports those public types. This is an intentional source-level namespace change, not a storage migration. Nested case names, persisted data formats, and CLI behavior are unchanged.
 
 ## Working boundaries
 
@@ -254,4 +268,4 @@ Fixed-page storage, deterministic page headers, directory-based connections, and
 
 Persist modified pages explicitly with `Write` and `Flush`. The current on-disk version is **2**. Earlier version-1 pages are rejected on read and are not automatically migrated; see `FORMAT.md` for the layout and compatibility boundary.
 
-Run checks with `dotnet test --no-restore` or `dotnet test --no-restore -c Release`. All 621 tests pass across the PEG, SQL, and database suites in both configurations; there are no remaining lesson stubs.
+Run checks with `dotnet test --no-restore` or `dotnet test --no-restore -c Release`. All 625 tests pass across the PEG, SQL, and database suites in both configurations; there are no remaining lesson stubs.

@@ -1,4 +1,9 @@
 <Solution>
+  <Project Path="src/ACM.Curio.Cli/ACM.Curio.Cli.csproj" />
+  <Project Path="src/ACM.Curio.Parsing/ACM.Curio.Parsing.csproj" />
+  <Project Path="src/ACM.Curio.Sql/ACM.Curio.Sql.csproj" />
+  <Project Path="src/ACM.Curio.Sql.Tests/ACM.Curio.Sql.Tests.csproj" />
+  <Project Path="src/ACM.Curio.Parsing.Tests/ACM.Curio.Parsing.Tests.csproj" />
   <Project Path="src/ACM.Curio.Tests/ACM.Curio.Tests.csproj" />
   <Project Path="src/ACM.Curio/ACM.Curio.csproj" />
 </Solution>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1020" role="img" aria-labelledby="title description">
+  <title id="title">Building a 4096-byte slotted page</title>
+  <desc id="description">A 12-byte page header and 8-byte slot metadata precede the directory. An empty page has 4076 free bytes. Insert hello at offset 4091 and directory slot zero at 20. Insert cat at offset 4088 and slot one at 24. Two slots leave free space from 28 to 4088, or 4060 bytes. Directory entries grow forward and records grow backward.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#186848"/></marker></defs>
+  <rect width="1120" height="1020" rx="16" fill="#f7f6f2"/>
+  <g font-family="system-ui, sans-serif" fill="#252d29">
+    <text x="36" y="46" font-size="28" font-weight="700">Build a page, one insertion at a time</text>
+    <text x="36" y="77" font-size="16" fill="#5d6962">Schematic, not proportional · exact byte offsets · raw UTF-8 records, not typed rows</text>
+    <text x="36" y="122" font-size="20" font-weight="700">1  Initialize</text>
+    <g font-size="17" text-anchor="middle">
+      <rect x="36" y="145" width="170" height="73" fill="#c7d8ee" stroke="#b6c7de"/><text x="121" y="176">Page header</text><text x="121" y="203">12 B</text>
+      <rect x="206" y="145" width="170" height="73" fill="#eee0b6" stroke="#dcc69f"/><text x="291" y="176">Slot metadata</text><text x="291" y="203">8 B</text>
+      <rect x="376" y="145" width="708" height="73" fill="#e9ede6" stroke="#c4cec0"/><text x="730" y="187">Free space · 4076 B · zero-filled</text>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="16"><text x="36" y="244">0</text><text x="206" y="244">12</text><text x="376" y="244">20</text><text x="1084" y="244" text-anchor="end">4096</text></g>
+    <text x="36" y="276" font-size="17">slot count = 0 · free start = 20 · free end = 4096 · reserved = 0</text>
+    <text x="36" y="329" font-size="20" font-weight="700">2  Insert “hello” · 5 record bytes + 4 directory bytes</text>
+    <g font-size="17" text-anchor="middle">
+      <rect x="36" y="353" width="170" height="73" fill="#c7d8ee" stroke="#b6c7de"/><text x="121" y="396">Header · 12 B</text>
+      <rect x="206" y="353" width="170" height="73" fill="#eee0b6" stroke="#dcc69f"/><text x="291" y="396">Metadata · 8 B</text>
+      <rect x="376" y="353" width="134" height="73" fill="#b9d2c1" stroke="#91b39d"/><text x="443" y="384">Slot 0</text><text x="443" y="411">4 B</text>
+      <rect x="510" y="353" width="394" height="73" fill="#e9ede6" stroke="#c4cec0"/><text x="707" y="396">Free · 4067 B</text>
+      <rect x="904" y="353" width="180" height="73" fill="#d0c1e1" stroke="#b49acc"/><text x="994" y="384">“hello”</text><text x="994" y="411">5 B</text>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="16"><text x="36" y="452">0</text><text x="376" y="452">20</text><text x="510" y="452">24</text><text x="904" y="452">4091</text><text x="1084" y="452" text-anchor="end">4096</text></g>
+    <path d="M443 431V481H994V431" fill="none" stroke="#186848" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="36" y="514" font-size="17">Slot 0 points to (4091, 5) · free region is [24, 4091)</text>
+    <text x="36" y="567" font-size="20" font-weight="700">3  Insert “cat” · existing record does not move</text>
+    <g font-size="17" text-anchor="middle">
+      <rect x="36" y="591" width="170" height="73" fill="#c7d8ee" stroke="#b6c7de"/><text x="121" y="634">Header · 12 B</text>
+      <rect x="206" y="591" width="170" height="73" fill="#eee0b6" stroke="#dcc69f"/><text x="291" y="634">Metadata · 8 B</text>
+      <rect x="376" y="591" width="118" height="73" fill="#b9d2c1" stroke="#91b39d"/><text x="435" y="622">Slot 0</text><text x="435" y="649">4 B</text>
+      <rect x="494" y="591" width="118" height="73" fill="#b9d2c1" stroke="#91b39d"/><text x="553" y="622">Slot 1</text><text x="553" y="649">4 B</text>
+      <rect x="612" y="591" width="212" height="73" fill="#e9ede6" stroke="#c4cec0"/><text x="718" y="634">Free · 4060 B</text>
+      <rect x="824" y="591" width="120" height="73" fill="#e2d6ee" stroke="#b49acc"/><text x="884" y="622">“cat”</text><text x="884" y="649">3 B</text>
+      <rect x="944" y="591" width="140" height="73" fill="#d0c1e1" stroke="#b49acc"/><text x="1014" y="622">“hello”</text><text x="1014" y="649">5 B</text>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="16"><text x="36" y="690">0</text><text x="376" y="690">20</text><text x="494" y="690">24</text><text x="612" y="690">28</text><text x="824" y="690">4088</text><text x="944" y="690">4091</text><text x="1084" y="690" text-anchor="end">4096</text></g>
+    <path d="M553 669V715H884V669" fill="none" stroke="#186848" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M435 669V745H1014V669" fill="none" stroke="#186848" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="36" y="781" font-size="17">Slot 0 → (4091, 5) · Slot 1 → (4088, 3) · count = 2 · free region = [28, 4088)</text>
+    <path d="M376 824H604" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="36" y="831" font-size="17">Directory grows forward</text>
+    <path d="M1084 824H832" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="1084" y="860" text-anchor="end" font-size="17">Records grow backward</text>
+    <rect x="36" y="893" width="1048" height="88" rx="10" fill="#e4efe7" stroke="#b9d2c1"/>
+    <text x="56" y="925" font-size="17" font-weight="700">Updates/deletes repack live bytes; slot IDs remain stable.</text>
+    <text x="56" y="956" font-size="17">A tombstone is (0, 0). Its directory entry stays. Persist changes with Write(page) + Flush().</text>
+  </g>
+</svg>

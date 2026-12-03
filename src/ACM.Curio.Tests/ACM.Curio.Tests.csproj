@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ACM.Curio\ACM.Curio.csproj" />
+    <ProjectReference Include="../ACM.Curio.Cli/ACM.Curio.Cli.csproj" />
   </ItemGroup>
 
 </Project>

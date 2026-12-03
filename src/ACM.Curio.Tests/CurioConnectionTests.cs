@@ -51,7 +51,7 @@ public class CurioConnectionTests
         using (var connection = CurioConnection.Open(ConnectionString(DatabaseDirectory)))
         {
             var page = connection.Append();
-            page.WriteDataTo(memory => "CURIO"u8.CopyTo(memory.Span));
+            page.WriteSlot("CURIO"u8.ToArray());
             expected = page.Mem.ToArray();
             connection.Write(page);
             connection.Flush();
@@ -70,7 +70,7 @@ public class CurioConnectionTests
         using (var connection = await CurioConnection.OpenAsync(ConnectionString(DatabaseDirectory)))
         {
             var page = await connection.AppendAsync();
-            page.WriteDataTo(memory => "ASYNC"u8.CopyTo(memory.Span));
+            page.WriteSlot("ASYNC"u8.ToArray());
             expected = page.Mem.ToArray();
             await connection.WriteAsync(page);
             await connection.FlushAsync();

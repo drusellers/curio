@@ -16,6 +16,9 @@ public class CurioSlotEntry
     public required ushort Index { get; init; }
     public required ushort RecordStartOffset { get; init; }
     public required ushort RecordLength { get; init; }
+
+    /// <summary>A tombstone is exactly (offset=0, length=0), never a live empty record.</summary>
+    public bool IsDeleted => RecordStartOffset == 0 && RecordLength == 0;
     
     
     public static CurioSlotEntry From(ushort index, ReadOnlySpan<byte> b)
@@ -40,10 +43,7 @@ public class CurioSlotEntry
     {
         if (destination.Length < Length) throw new CurioException("Not enough span for Entry");
         
-        // format version
         BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(0,2), RecordStartOffset);
-        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(0,2), RecordLength);
+        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(2,2), RecordLength);
     }
 }
-
-public class CurioSlotData(Memory<byte> data);

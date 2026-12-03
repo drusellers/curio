@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>curio</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ACM.Curio/ACM.Curio.csproj" />
+    <ProjectReference Include="../ACM.Curio.Sql/ACM.Curio.Sql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../README.md;../../TYPES.md;../../FORMAT.md;../../PLAN.md;../../NEXT_STEP.md;../../HISTORY.md;../../STORAGE.md;../../FILESYSTEM.md;../../PAGES.md;../../TABLES.md;../../BUFFER.md;../../INDEXES.md;../../QUERIES.md;../../PARSING.md;../../SQL.md;../../SQL-SELECT.md;../../SQL-INSERT.md;../../SQL-UPDATE.md;../../SQL-DELETE.md;../../SQL-CREATE-TABLE.md;../../SQL-DROP-TABLE.md;../../SQL-PLAYGROUND.md"
+                      LogicalName="Curio.Docs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Documentation/styles.css" LogicalName="Curio.Docs.styles.css" />
+    <EmbeddedResource Include="Documentation/playground.html;Documentation/playground.js;Documentation/playground-examples.json" LogicalName="Curio.Docs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Documentation/Assets/*.svg" LogicalName="Curio.Docs.Assets.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

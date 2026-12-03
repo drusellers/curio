@@ -6,7 +6,7 @@ namespace ACM.Curio;
 /// | Byte range | Field | Encoding/value |
 /// | --- | --- | --- |
 /// | `0..4` | Magic | ASCII bytes `CUR0` |
-/// | `4..6` | Format version | unsigned 16-bit integer, big-endian, value `1` |
+/// | `4..6` | Format version | unsigned 16-bit integer, big-endian, value `2` |
 /// | `6` | Page kind | unsigned byte, value `0` for `Empty` in this lesson |
 /// | `7` | Reserved | byte value `0` |
 /// | `8..12` | Page number | unsigned 32-bit integer, big-endian |
@@ -23,7 +23,7 @@ public class CurioPageHeader
         0x30 // 0
     ];
 
-    public CurioFormatVersion FormatVersion { get; init; } = CurioFormatVersion.Initial;
+    public CurioFormatVersion FormatVersion { get; init; } = CurioFormatVersion.MutableSlots;
     
     public CurioPageKind PageKind { get; init; } = CurioPageKind.Empty;
     
@@ -49,7 +49,7 @@ public class CurioPageHeader
         var fv = BinaryPrimitives.ReadUInt16BigEndian(version);
         var pn = BinaryPrimitives.ReadUInt32BigEndian(pageNumberBytes);
 
-        if (fv != (ushort)CurioFormatVersion.Initial)
+        if (fv != (ushort)CurioFormatVersion.MutableSlots)
         {
             throw new CurioException("Unknown Format Version");
         }
@@ -116,6 +116,7 @@ public class CurioPageHeader
 
     public enum CurioFormatVersion : ushort
     {
-        Initial = 1
+        Initial = 1,
+        MutableSlots = 2
     }
 }

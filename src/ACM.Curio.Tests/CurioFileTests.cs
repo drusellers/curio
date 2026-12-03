@@ -62,12 +62,12 @@ public class CurioFileTests: BaseCurioTests
         using var file = CurioFile.Open(DbFileName);
         var pageOne = file.Append();
         Assert.That(pageOne.MemoryLength, Is.EqualTo(CurioPage.PageSize));
-        Assert.That(pageOne.Payload().ToArray().All(b => b == 0), Is.True);
+        Assert.That(pageOne.Payload()[CurioSlotMetadata.Length..].ToArray().All(b => b == 0), Is.True);
         Assert.That(pageOne.PageNumber, Is.EqualTo(new PageNumber(0)));
         
         var pageTwo = file.Append();
         Assert.That(pageTwo.MemoryLength, Is.EqualTo(CurioPage.PageSize));
-        Assert.That(pageTwo.Payload().ToArray().All(b => b == 0), Is.True);
+        Assert.That(pageTwo.Payload()[CurioSlotMetadata.Length..].ToArray().All(b => b == 0), Is.True);
         Assert.That(pageTwo.PageNumber, Is.EqualTo(new PageNumber(1)));
     }
     
@@ -77,12 +77,12 @@ public class CurioFileTests: BaseCurioTests
         using var file = await CurioFile.OpenAsync(DbFileName);
         var pageOne = await file.AppendAsync();
         Assert.That(pageOne.MemoryLength, Is.EqualTo(CurioPage.PageSize));
-        Assert.That(pageOne.Payload().ToArray().All(b => b == 0), Is.True);
+        Assert.That(pageOne.Payload()[CurioSlotMetadata.Length..].ToArray().All(b => b == 0), Is.True);
         Assert.That(pageOne.PageNumber, Is.EqualTo(new PageNumber(0)));
         
         var pageTwo = await file.AppendAsync();
         Assert.That(pageTwo.MemoryLength, Is.EqualTo(CurioPage.PageSize));
-        Assert.That(pageTwo.Payload().ToArray().All(b => b == 0), Is.True);
+        Assert.That(pageTwo.Payload()[CurioSlotMetadata.Length..].ToArray().All(b => b == 0), Is.True);
         Assert.That(pageTwo.PageNumber, Is.EqualTo(new PageNumber(1)));
     }
     
@@ -191,12 +191,7 @@ public class CurioFileTests: BaseCurioTests
         using (var file = CurioFile.Open(DbFileName))
         {
             var page = file.Append();
-            page.WriteDataTo(m =>
-            {
-                var data = "DRU"u8.ToArray();
-                var span = new Span<byte>(data);
-                span.CopyTo(m.Span);
-            });
+            page.WriteSlot("DRU"u8.ToArray());
             
             file.Write(page);
             file.Flush();
@@ -207,7 +202,7 @@ public class CurioFileTests: BaseCurioTests
             var page = file.Read(0);
             Assert.That(page.PageNumber, Is.EqualTo((PageNumber)0));
 
-            var payload = page.Payload();
+            var payload = page.ReadSlot(0);
             Assert.That(payload.Span[0], Is.EqualTo((byte)'D'));
             Assert.That(payload.Span[1], Is.EqualTo((byte)'R'));
             Assert.That(payload.Span[2], Is.EqualTo((byte)'U'));
@@ -220,12 +215,7 @@ public class CurioFileTests: BaseCurioTests
         using (var file =await  CurioFile.OpenAsync(DbFileName))
         {
             var page = await file.AppendAsync();
-            page.WriteDataTo(m =>
-            {
-                var data = Encoding.UTF8.GetBytes("DRU");
-                var span = new Span<byte>(data);
-                span.CopyTo(m.Span);
-            });
+            page.WriteSlot("DRU"u8.ToArray());
             
             await file.WriteAsync(page);
             await file.FlushAsync();
@@ -236,7 +226,7 @@ public class CurioFileTests: BaseCurioTests
             var page = await file.ReadAsync(0);
             Assert.That(page.PageNumber, Is.EqualTo((PageNumber)0));
             
-            var payload = page.Payload();
+            var payload = page.ReadSlot(0);
             Assert.That(payload.Span[0], Is.EqualTo((byte)'D'));
             Assert.That(payload.Span[1], Is.EqualTo((byte)'R'));
             Assert.That(payload.Span[2], Is.EqualTo((byte)'U'));

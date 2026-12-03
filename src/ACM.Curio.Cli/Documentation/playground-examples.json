@@ -1,0 +1,30 @@
+[
+  {
+    "id": "select", "label": "SELECT — joins, parameters, and ordering", "reference": "/sql/select", "valid": true,
+    "sql": "SELECT p.id AS person_id, p.name, i.item\nFROM people AS p\nLEFT JOIN items AS i ON p.id = i.owner\nWHERE p.id >= @minimum AND i.item IS NOT NULL\nORDER BY person_id DESC NULLS LAST\nLIMIT @count;"
+  },
+  {
+    "id": "insert", "label": "INSERT — multiple VALUES rows", "reference": "/sql/insert", "valid": true,
+    "sql": "INSERT INTO people (id, name)\nVALUES (1, 'Dru'), (2, 'Ada'), (3, @name);"
+  },
+  {
+    "id": "update", "label": "UPDATE — assignments and a predicate", "reference": "/sql/update", "valid": true,
+    "sql": "UPDATE people\nSET name = @name, id = +0002\nWHERE id = @id;"
+  },
+  {
+    "id": "delete", "label": "DELETE — a null test", "reference": "/sql/delete", "valid": true,
+    "sql": "DELETE FROM people\nWHERE name IS NULL;"
+  },
+  {
+    "id": "create-table", "label": "CREATE TABLE — types and nullability", "reference": "/sql/create-table", "valid": true,
+    "sql": "CREATE TABLE IF NOT EXISTS events (\n  id BIGINT NOT NULL,\n  description TEXT NULL,\n  local DATETIME,\n  instant DATETIMEZ,\n  elapsed DURATION\n);"
+  },
+  {
+    "id": "drop-table", "label": "DROP TABLE — an existence guard", "reference": "/sql/drop-table", "valid": true,
+    "sql": "DROP TABLE IF EXISTS events;"
+  },
+  {
+    "id": "invalid", "label": "Find an error — an incomplete WHERE clause", "reference": "/sql/select", "valid": false,
+    "sql": "SELECT id, name\nFROM people\nWHERE id ="
+  }
+]

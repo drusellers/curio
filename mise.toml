@@ -1,0 +1,3 @@
+[tasks.cli]
+description = "Run Curio's low-level database CLI"
+run = "dotnet run --project src/ACM.Curio.Cli/ACM.Curio.Cli.csproj --no-launch-profile --verbosity quiet --"

@@ -54,7 +54,7 @@ public class CurioDirectoryTests
         using (var primary = directory.OpenPrimaryFile())
         {
             var page = primary.Append();
-            page.WriteDataTo(memory => "DIRECTORY"u8.CopyTo(memory.Span));
+            page.WriteSlot("DIRECTORY"u8.ToArray());
             expected = page.Mem.ToArray();
             primary.Write(page);
             primary.Flush();

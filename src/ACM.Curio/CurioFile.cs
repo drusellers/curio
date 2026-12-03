@@ -62,8 +62,8 @@ public class CurioFile : IDisposable
         var offset = CurioPage.CalculateOffset(pageNumber);
         _stream.Position = offset.Start;
         
-        await _stream.WriteAsync(buff, ct);
-        await _stream.FlushAsync(ct);
+        await _stream.WriteAsync(buff, ct).ConfigureAwait(false);
+        await _stream.FlushAsync(ct).ConfigureAwait(false);
         
         return new CurioPage(pageNumber, buff);
     }
@@ -91,7 +91,7 @@ public class CurioFile : IDisposable
         // seek to the correct position
         var offset = CurioPage.CalculateOffset(pageNumber);
         _stream.Position = offset.Start;
-        await _stream.ReadExactlyAsync(buffer, ct);
+        await _stream.ReadExactlyAsync(buffer, ct).ConfigureAwait(false);
         
         return new CurioPage(pageNumber, buffer);
     }
@@ -119,8 +119,8 @@ public class CurioFile : IDisposable
         _stream.Position = offset.Start;
         await page.WriteToAsync(async (b,c) =>
         {
-                await _stream.WriteAsync(b, c);
-        }, ct);
+                await _stream.WriteAsync(b, c).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
     
     public void Flush()
@@ -130,17 +130,15 @@ public class CurioFile : IDisposable
     
     public async Task FlushAsync(CancellationToken ct = default)
     {
-        await _stream.FlushAsync(ct);
+        await _stream.FlushAsync(ct).ConfigureAwait(false);
     }
     
     public void Dispose()
     {
         if (_disposed) return;
-        
-
-        _stream.Flush();
-        _stream.Dispose();
         _disposed = true;
+        try { _stream.Flush(); }
+        finally { _stream.Dispose(); }
     }
     
     class CurioFileConstraints

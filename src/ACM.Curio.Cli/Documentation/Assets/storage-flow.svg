@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 870" role="img" aria-labelledby="title description">
+  <title id="title">From typed values to bytes on disk</title>
+  <desc id="description">The row null, integer 42, and text hi encodes to 22 bytes. In a new page it occupies slot zero at offset 4074, leaving 4050 free bytes. Writing and flushing persists the 4096-byte page in primary.dat.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#186848"/></marker></defs>
+  <rect width="1120" height="870" rx="16" fill="#f7f6f2"/>
+  <g font-family="system-ui, sans-serif" fill="#252d29">
+    <text x="36" y="47" font-size="28" font-weight="700">A row travels through five storage layers</text>
+    <text x="36" y="76" font-size="16" fill="#5d6962">One exact example · logical values become opaque record bytes · diagrams not to scale</text>
+    <rect x="36" y="105" width="1048" height="100" rx="10" fill="#e4efe7" stroke="#b9d2c1"/>
+    <text x="56" y="138" font-size="19" font-weight="700">1  VALUES</text>
+    <text x="56" y="177" font-family="ui-monospace, monospace" font-size="21">[ null, int64:42, text:hi ]</text>
+    <text x="642" y="177" font-size="17">3 fields · standalone record (no schema)</text>
+    <path d="M560 208V239" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="36" y="247" width="1048" height="165" rx="10" fill="#e7edf7" stroke="#b6c7de"/>
+    <text x="56" y="279" font-size="19" font-weight="700">2  TYPED RECORD · 22 bytes · record version 1</text>
+    <g font-size="16">
+      <rect x="56" y="296" width="210" height="52" fill="#c7d8ee"/><text x="70" y="328">Header: CRR0 · v1 · 3</text>
+      <rect x="270" y="296" width="114" height="52" fill="#eee0b6"/><text x="286" y="328">null · 1 B</text>
+      <rect x="388" y="296" width="320" height="52" fill="#cce4d3"/><text x="405" y="328">tag 01 + int64 42 · 9 B</text>
+      <rect x="712" y="296" width="350" height="52" fill="#e4d6ee"/><text x="729" y="328">tag 02 + length 2 + hi · 5 B</text>
+    </g>
+    <text x="56" y="385" font-size="16">7-byte header + 1 + 9 + 5 = 22 bytes. All numeric fields are big-endian.</text>
+    <path d="M560 415V447" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="36" y="455" width="1048" height="100" rx="10" fill="#fff0d7" stroke="#dcc69f"/>
+    <text x="56" y="488" font-size="19" font-weight="700">3  SLOT · stable logical ID 0</text>
+    <text x="56" y="526" font-family="ui-monospace, monospace" font-size="19">entry at [20, 24): offset 4074, length 22 → 0f ea 00 16</text>
+    <path d="M560 558V590" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="36" y="598" width="1048" height="100" rx="10" fill="#e4efe7" stroke="#b9d2c1"/>
+    <text x="56" y="630" font-size="19" font-weight="700">4  PAGE · 4096 bytes · page version 2</text>
+    <text x="56" y="670" font-size="18">Header + metadata + slot 0 | free [24, 4074): 4050 B | record [4074, 4096)</text>
+    <path d="M560 701V734" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="36" y="742" width="1048" height="90" rx="10" fill="#e7edf7" stroke="#b6c7de"/>
+    <text x="56" y="774" font-size="19" font-weight="700">5  FILE · database-directory/primary.dat</text>
+    <text x="56" y="808" font-size="17">Write(page) + Flush() · file offset = page number × 4096 · not yet crash-atomic</text>
+  </g>
+</svg>

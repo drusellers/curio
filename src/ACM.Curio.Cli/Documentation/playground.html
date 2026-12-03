@@ -1,0 +1,30 @@
+<section class="playground" aria-label="SQL syntax playground">
+  <div class="example-controls">
+    <label for="example">Example</label>
+    <select id="example" disabled><option>Loading examples…</option></select>
+    <button type="button" id="load-example" disabled>Load example</button>
+    <a id="statement-reference" href="/sql/select">Statement reference</a>
+  </div>
+  <form id="sql-form">
+    <label for="sql-source">SQL statement</label>
+    <p class="field-help" id="sql-help">One statement. Parse syntax with Ctrl+Enter or ⌘+Enter. Nothing is executed or saved.</p>
+    <textarea id="sql-source" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="sql-help" aria-errormessage="parse-status" aria-invalid="false" maxlength="65536"></textarea>
+    <div class="parse-controls">
+      <button type="submit" id="parse-sql" disabled>Parse SQL</button>
+      <span class="syntax-badge">Syntax only · no database</span>
+    </div>
+  </form>
+  <div id="parse-result" aria-busy="false">
+    <p id="parse-status" role="status" aria-live="polite">Loading the playground…</p>
+    <div id="parse-error" hidden>
+      <pre id="error-context" aria-label="SQL error location"></pre>
+      <button type="button" id="show-location" disabled>Focus error in editor</button>
+    </div>
+    <dl id="parse-statistics" class="parse-statistics" aria-label="Parser statistics"></dl>
+    <details open>
+      <summary>Abstract syntax tree (AST)</summary>
+      <pre class="ast-output"><code id="sql-ast">No statement parsed yet.</code></pre>
+    </details>
+  </div>
+  <noscript>This playground needs JavaScript. Use <code>mise cli sql parse "SELECT id FROM people"</code> instead. The statement reference pages work without JavaScript.</noscript>
+</section>

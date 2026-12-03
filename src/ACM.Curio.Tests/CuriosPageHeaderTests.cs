@@ -31,9 +31,9 @@ public class CuriosPageHeaderTests: BaseCurioTests
         Assert.That(pageOneHeaderBytes[3], Is.EqualTo(0x30));
         
         
-        // Version 1
+        // Version 2: mutable slotted pages.
         Assert.That(pageOneHeaderBytes[4], Is.EqualTo(0));
-        Assert.That(pageOneHeaderBytes[5], Is.EqualTo(1));
+        Assert.That(pageOneHeaderBytes[5], Is.EqualTo(2));
         
         // kind Empty,
         Assert.That(pageOneHeaderBytes[6], Is.EqualTo(0));
@@ -65,7 +65,7 @@ public class CuriosPageHeaderTests: BaseCurioTests
         {
             var page = file.Append();
 
-            page.WriteDataTo(newData.CopyTo);
+            page.WriteSlot(newData);
             
             file.Write(page);
             file.Flush();    
@@ -75,8 +75,7 @@ public class CuriosPageHeaderTests: BaseCurioTests
         {
             var page = file.Read(0);
             
-            var payload = page.Payload().Span[..4];
-            Assert.That(newData.SequenceEqual(payload), Is.True);
+            Assert.That(page.ReadSlot(0).ToArray(), Is.EqualTo(newData));
         }
     }
 
@@ -187,7 +186,7 @@ public class CuriosPageHeaderTests: BaseCurioTests
         {
             var page = await file.AppendAsync();
 
-            page.WriteDataTo(newData.CopyTo);
+            page.WriteSlot(newData);
             
             await file.WriteAsync(page);
             await file.FlushAsync();    
@@ -197,8 +196,7 @@ public class CuriosPageHeaderTests: BaseCurioTests
         {
             var page = await file.ReadAsync(0);
             
-            var payload = page.Payload().Span[..4];
-            Assert.That(newData.SequenceEqual(payload), Is.True);
+            Assert.That(page.ReadSlot(0).ToArray(), Is.EqualTo(newData));
         }
     }
 }

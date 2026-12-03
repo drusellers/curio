@@ -2,66 +2,77 @@ using System.Buffers.Binary;
 
 namespace ACM.Curio;
 
-/// 12..14 - slot count 
-/// 14..16 - free space start
-/// 16..18 - free space end
-/// 18..20 - reserved
-public class CurioSlotMetadata(ushort freeSpaceStart, ushort freeSpaceEnd, ushort reserved)
+/// <summary>
+/// Immutable snapshot of a page's metadata and slot directory. Numeric fields
+/// occupy bytes 12..20 of the page; entries follow at byte 20, all big-endian.
+/// </summary>
+public sealed class CurioSlotMetadata
 {
     public const int Length = 8;
+    public const int DirectoryStart = CurioPageHeader.Length + Length;
+
+    CurioSlotMetadata(ushort freeSpaceStart, ushort freeSpaceEnd, CurioSlotEntry[] entries)
+    {
+        FreeSpaceStart = freeSpaceStart;
+        FreeSpaceEnd = freeSpaceEnd;
+        Entries = Array.AsReadOnly(entries);
+    }
 
     public ushort SlotCount => (ushort)Entries.Count;
-    public ushort FreeSpaceStart { get; internal set; } = freeSpaceStart;
-    public ushort FreeSpaceEnd { get; internal set; } = freeSpaceEnd;
-    public ushort Reserved { get; internal set; } = reserved;
+    public ushort FreeSpaceStart { get; }
+    public ushort FreeSpaceEnd { get; }
+    public ushort Reserved => 0;
+    public int FreeSpace => FreeSpaceEnd - FreeSpaceStart;
+    public IReadOnlyList<CurioSlotEntry> Entries { get; }
 
-    public List<CurioSlotEntry> Entries { get; } = new();
-    
-    public static CurioSlotMetadata From(Memory<byte> b)
+    internal static CurioSlotMetadata CreateEmpty() =>
+        new(DirectoryStart, CurioPage.PageSize, []);
+
+    /// <summary>Parses the complete payload after the 12-byte page header.</summary>
+    public static CurioSlotMetadata From(ReadOnlyMemory<byte> payload)
     {
-        if (b.Length != Length) throw new CurioException("Bad Slot Metadata Span Length");
+        if (payload.Length != CurioPage.PageSize - CurioPageHeader.Length)
+            throw new CurioException("Invalid slotted-page payload length.");
 
-        var slotCount = BinaryPrimitives.ReadUInt16BigEndian(b.Slice(0, 2).Span);
-        var freeSpaceStart = BinaryPrimitives.ReadUInt16BigEndian(b.Slice(2, 2).Span);
-        var freeSpaceEnd = BinaryPrimitives.ReadUInt16BigEndian(b.Slice(4, 2).Span);
-        var reserved = BinaryPrimitives.ReadUInt16BigEndian(b.Slice(6, 2).Span);
+        var bytes = payload.Span;
+        var count = BinaryPrimitives.ReadUInt16BigEndian(bytes[..2]);
+        var start = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(2, 2));
+        var end = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(4, 2));
+        var reserved = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(6, 2));
 
-        // if its zero then we are a new page
-        if (freeSpaceStart == 0) freeSpaceStart = CurioPageHeader.Length + Length;
-        if (freeSpaceEnd == 0) freeSpaceEnd = CurioPage.PageSize;
-        
-        // TODO: Now Read the Slot Data (each count is 4 bytes)
-        var md =  new CurioSlotMetadata(freeSpaceStart, freeSpaceEnd, reserved);
+        // Validate before allocating entries or slicing untrusted offsets.
+        if (reserved != 0 || start != DirectoryStart + count * CurioSlotEntry.Length ||
+            start > end || end > CurioPage.PageSize)
+            throw new CurioException("Invalid slotted-page metadata.");
 
-        return md;
+        var entries = new CurioSlotEntry[count];
+        var previousStart = CurioPage.PageSize;
+        for (ushort index = 0; index < count; index++)
+        {
+            var offset = Length + index * CurioSlotEntry.Length;
+            var entry = CurioSlotEntry.From(index, bytes.Slice(offset, CurioSlotEntry.Length));
+            entries[index] = entry;
+            // Tombstones keep their directory slot but occupy no record bytes.
+            if (entry.IsDeleted) continue;
+            // Live records pack backward in slot order, without gaps.
+            if (entry.RecordStartOffset < end ||
+                entry.RecordStartOffset + entry.RecordLength != previousStart)
+                throw new CurioException("Invalid slotted-page record range.");
+            previousStart = entry.RecordStartOffset;
+        }
+
+        if (previousStart != end)
+            throw new CurioException("Invalid slotted-page free-space end.");
+
+        return new CurioSlotMetadata(start, end, entries);
     }
 
     public void CopyTo(Span<byte> destination)
     {
-        if (destination.Length < Length) throw new CurioException("Not enough span");
-        
-        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(0,2), SlotCount);
-        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(2,2), FreeSpaceStart);
-        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(4,2), FreeSpaceEnd);
-        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(6,2), Reserved);
-    }
-
-    
-    public CurioSlotEntry AddSlot(ushort length)
-    {
-        var currentIndex = (ushort)Entries.Count;
-
-        var recordStartOffset = (ushort)(FreeSpaceEnd - length);
-        
-        // calculate offset
-        var entry = new CurioSlotEntry
-        {
-            Index = currentIndex,
-            RecordStartOffset = recordStartOffset,
-            RecordLength = length,
-        };
-
-        Entries.Add(entry);
-        return entry;
+        if (destination.Length < Length) throw new CurioException("Not enough space for slot metadata.");
+        BinaryPrimitives.WriteUInt16BigEndian(destination[..2], SlotCount);
+        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(2, 2), FreeSpaceStart);
+        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(4, 2), FreeSpaceEnd);
+        BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(6, 2), Reserved);
     }
 }

@@ -22,6 +22,8 @@ public class DocsTests
     [TestCase("/pages", "Page anatomy", "/assets/page-layout.svg")]
     [TestCase("/tables", "Tables &amp; catalog", "table create people")]
     [TestCase("/buffer", "Buffer management", "LRU")]
+    [TestCase("/wal/pages", "Page LSN &amp; no-steal contract", "not an enabled database format")]
+    [TestCase("/wal/registry", "File registry &amp; adoption authority", "not activation")]
     [TestCase("/indexes", "Persistent indexes", "B+ trees")]
     [TestCase("/queries", "Relational queries", "pull-based relational executor")]
     [TestCase("/parsing", "PEG &amp; packrat parsing", "packrat memoization")]
@@ -35,6 +37,8 @@ public class DocsTests
     [TestCase("/types", "Supported types", "<table>")]
     [TestCase("/format", "Storage format", "CRR0")]
     [TestCase("/plan", "Roadmap", "Implementation roadmap")]
+    [TestCase("/plan/features", "SQL &amp; user-facing features", "Active track")]
+    [TestCase("/plan/durability", "Paused durability roadmap", "Paused track")]
     [TestCase("/next-step", "Next step", "Next step:")]
     [TestCase("/history", "Project history", "History")]
     public async Task BundledPagesRenderWithNavigationAndMarkdown(string route, string title, string content)
@@ -58,6 +62,20 @@ public class DocsTests
         Assert.That(response.Headers.GetValues("Content-Security-Policy").Single(), Does.Contain("default-src 'none'"));
         Assert.That(response.Headers.GetValues("X-Content-Type-Options").Single(), Is.EqualTo("nosniff"));
         await app.StopAsync();
+    }
+
+    [Test]
+    public void RoadmapsKeepFeaturesActiveAndDurabilityResumeContractIntact()
+    {
+        var index = DocsCatalog.ReadResource("PLAN.md");
+        var features = DocsCatalog.ReadResource("FEATURES.md");
+        var durability = DocsCatalog.ReadResource("DURABILITY-ROADMAP.md");
+        var next = DocsCatalog.ReadResource("NEXT_STEP.md");
+        Assert.That(index, Does.Contain("FEATURES.md").And.Contain("DURABILITY-ROADMAP.md").And.Contain("not a gate"));
+        Assert.That(features, Does.Contain("Active track").And.Contain("COUNT(*)").And.Contain("future work"));
+        Assert.That(durability, Does.Contain("Paused track").And.Contain("68-byte capacity delta").And.Contain("adoption"));
+        Assert.That(durability, Does.Contain("WAL-REGISTRY.md").And.Contain("power-cut").And.Contain("Windows"));
+        Assert.That(next, Does.StartWith("# Next step: SELECT COUNT").And.Contain("not implemented"));
     }
 
     [Test]

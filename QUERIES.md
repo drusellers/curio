@@ -1,6 +1,6 @@
 # Relational queries
 
-Curio has a **pull-based relational executor**, independent of SQL syntax. It composes table/index scans, predicates, named projections, stable ordering, nested-loop inner/left joins, and limits into bound operator pipelines. Aggregation, SQL binding/execution, and automatic access-path selection are not implemented yet. The independent [SQL parser](SQL.md) can inspect syntax without executing this pipeline.
+Curio has a **pull-based relational executor**, independent of SQL syntax. It composes table/index scans, predicates, named projections, stable ordering, nested-loop inner/left joins, and limits into bound operator pipelines. Aggregation and automatic access-path selection are not implemented yet. The independent [SQL parser](SQL.md) can inspect syntax without executing this pipeline; a separate [SQL binder](SQL-SELECT.md#single-table-execution) now maps SELECT projection, typed parameters, INNER/LEFT joins, WHERE, ORDER BY, and LIMIT into these operators; [SQL scope rules](SQL-SELECT.md#joins-and-source-scopes) are distinct from the API's nested left/right names.
 
 ![Left join, blocking sort, and limit with worked rows](/assets/query-flow.svg)
 
@@ -89,7 +89,7 @@ There is no optimizer, predicate pushdown, implicit index choice, or limit reord
 mise cli ./data/query-demo query people --select id,score:rank --order-by rank:desc:first,id:asc --limit 2
 ```
 
-The API uses `query.OrderBy(new CurioSortKey("score", CurioSortDirection.Descending, CurioNullPlacement.First))`. Supply multiple keys in priority order. Each key has an independent direction and null placement; descending does **not** reverse null placement. Defaults are ascending and nulls last. Non-null comparisons use the shared scalar ordering described below. Always-null columns are valid keys.
+The API uses `query.OrderBy(new CurioSortKey("score", CurioSortDirection.Descending, CurioNullPlacement.First))`. Supply multiple keys in priority order. Each key has an independent direction and null placement; descending does **not** reverse null placement. Defaults are ascending and nulls last. Non-null comparisons use the shared scalar ordering described below. Always-null columns are valid keys. `OrderByExpressions(budget, new CurioSortExpressionKey(expression, direction, nulls), ...)` also binds column/literal scalar expressions against the input schema using the same operator and budgets; `OrderBy` remains the column-name convenience API. SQL uses expression keys to resolve output aliases before projection while retaining non-projected input keys. See [SQL ordering rules](SQL-SELECT.md#ordering-limits-and-sort-budgets).
 
 Ties across all keys preserve **input order**, using an explicit input ordinal as the final comparison key. Results are repeatable for the same input order, not guaranteed identical across different access paths when keys tie. Add a unique key if that matters. There is no hidden primary-key tie breaker.
 

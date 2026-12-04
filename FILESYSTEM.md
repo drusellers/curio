@@ -56,7 +56,7 @@ The [buffer pool](BUFFER.md) is in memory per connection and creates no cache fi
 
 ## What is not on disk yet
 
-No manifest, write-ahead log, checkpoint, or separate lock file is created. There is no automatic migration from old standalone files or earlier page versions. Those names should not be inferred from the roadmap as existing features.
+Explicit bounded transactions can create transaction.claim/transaction.intent ownership records before transaction-work GUID directories plus transaction.prepare/transaction.redo page-delta journals; normal connection open recovers valid redo decisions. A successful publication persists wal.checkpoint (137-byte global LSN/digest authority); wal.checkpoint-next is its reserved staging file, removable/rewriteable only under eligible v2 redo. Checkpoint metadata remains after transient cleanup and must not be deleted to downgrade/reset history. Read-only diagnostics validate this bounded checkpoint metadata but never recover. No separate lock file is created. See [page redo/checkpoint formats](WAL.md). There is no automatic migration from old standalone files or earlier page versions. Those names should not be inferred from the roadmap as existing features.
 
 ## Repository files are not database files
 

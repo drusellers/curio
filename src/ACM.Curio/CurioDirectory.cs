@@ -7,6 +7,28 @@ namespace ACM.Curio;
 public sealed class CurioDirectory
 {
     const string PrimaryFileName = "primary.dat";
+    internal int Generation { get; private set; }
+    internal void AdvanceGeneration() { Generation++; _retiredTables.Clear(); }
+    readonly HashSet<uint> _retiredTables = new();
+    internal IReadOnlyList<uint> QuarantinedTableIds => Array.AsReadOnly(_retiredTables.Order().ToArray());
+    internal void RetireTable(uint id) => _retiredTables.Add(id);
+    internal void CheckTable(uint id)
+    { if (_retiredTables.Contains(id)) throw new CurioException("Table handle was invalidated by a DROP attempt; reconcile state and reopen the connection."); }
+    internal void CheckDropOwnership() => CheckCleanOwnership("DROP");
+    internal void CheckCleanOwnership(string operation)
+    {
+        CheckMutation();
+        if (_pool!.Stats.PinnedFrames != 0 || _pool.Stats.DirtyFrames != 0)
+            throw new CurioException($"{operation} requires a clean cache with no pinned leases; explicitly flush/reconcile and release leases first.");
+    }
+    internal void CheckRegularOwned(string name, bool required = true)
+    {
+        var path = OwnedPath(name);
+        if (new FileInfo(path).LinkTarget is not null) throw new CurioException($"Owned path must not be a symlink: {name}.");
+        if (!Path.Exists(path)) { if (required) throw new CurioException($"Missing owned file: {name}."); return; }
+        if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new CurioException($"Owned path must be a regular non-symlink file: {name}.");
+    }
     CurioBufferPool? _pool;
     CurioReadGuard? _readGuard;
     internal void UseReadGuard(CurioReadGuard guard) => _readGuard = guard;

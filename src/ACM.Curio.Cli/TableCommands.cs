@@ -11,7 +11,7 @@ internal static class TableCommands
         if (args[1] == "catalog" && args.Length == 2)
             return (connection, output) => CliApplication.Json(output, new
             {
-                catalogVersion = CurioCatalog.FormatVersion,
+                catalogVersion = connection.Catalog.StoredFormatVersion,
                 tables = connection.Catalog.ListTables().Select(Definition),
             });
         if (args[1] != "table" || args.Length < 3) throw new UsageException("Invalid catalog/table command.");

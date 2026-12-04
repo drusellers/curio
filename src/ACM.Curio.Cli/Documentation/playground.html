@@ -1,4 +1,4 @@
-<section class="playground" aria-label="SQL syntax playground">
+<section class="playground" aria-label="SQL parse and explain playground">
   <div class="example-controls">
     <label for="example">Example</label>
     <select id="example" disabled><option>Loading examples…</option></select>
@@ -7,11 +7,12 @@
   </div>
   <form id="sql-form">
     <label for="sql-source">SQL statement</label>
-    <p class="field-help" id="sql-help">One statement. Parse syntax with Ctrl+Enter or ⌘+Enter. Nothing is executed or saved.</p>
+    <p class="field-help" id="sql-help">One statement. Parse with Ctrl+Enter or ⌘+Enter; Explain SELECT binds against the demo schema only. No query is executed or saved.</p>
     <textarea id="sql-source" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="sql-help" aria-errormessage="parse-status" aria-invalid="false" maxlength="65536"></textarea>
     <div class="parse-controls">
       <button type="submit" id="parse-sql" disabled>Parse SQL</button>
-      <span class="syntax-badge">Syntax only · no database</span>
+      <button type="button" id="explain-sql" disabled>Explain SELECT</button>
+      <span class="syntax-badge">No query execution · demo schema only</span>
     </div>
   </form>
   <div id="parse-result" aria-busy="false">
@@ -21,10 +22,19 @@
       <button type="button" id="show-location" disabled>Focus error in editor</button>
     </div>
     <dl id="parse-statistics" class="parse-statistics" aria-label="Parser statistics"></dl>
-    <details open>
+    <section id="explain-result" hidden aria-label="Bound demo query plan">
+      <h3>Bound plan · demo schema</h3>
+      <p>Real binder, empty demo tables. No rows read, cost estimates, or execution timings.</p>
+      <pre class="ast-output"><code id="sql-plan"></code></pre>
+      <h4>Result columns</h4>
+      <pre class="ast-output"><code id="sql-columns"></code></pre>
+      <details><summary>Plan JSON (same shape as CLI --explain)</summary><pre class="ast-output"><code id="sql-plan-json"></code></pre></details>
+    </section>
+    <details id="ast-details" open>
       <summary>Abstract syntax tree (AST)</summary>
       <pre class="ast-output"><code id="sql-ast">No statement parsed yet.</code></pre>
     </details>
   </div>
+  <details class="demo-schema"><summary>Built-in demo schema (Explain only)</summary><pre><code id="demo-schema">Loading demo schema…</code></pre><p>Aliases, names, types, and nullability bind against these fixed empty tables—not your databases. INNER/LEFT joins, ORDER BY, and literal LIMIT are supported. Bare columns must be unambiguous and output names unique. This playground has no parameter inputs; referenced parameters report missing bindings. Use the CLI or C# API to supply values.</p></details>
   <noscript>This playground needs JavaScript. Use <code>mise cli sql parse "SELECT id FROM people"</code> instead. The statement reference pages work without JavaScript.</noscript>
 </section>

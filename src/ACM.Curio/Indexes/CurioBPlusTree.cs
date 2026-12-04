@@ -88,11 +88,11 @@ internal static partial class CurioBPlusTree
         if (page.SlotMeta.SlotCount != 1) throw new CurioException("Invalid index descriptor page.");
         var values = CurioRecordCodec.Decode(page.ReadSlot(0).Span).Values;
         long Number(int index) => values[index] is CurioValue.Int64 n ? n.Value : throw new CurioException("Invalid index descriptor.");
-        if (values.Count != 8 || values[0] is not CurioValue.Text magic || magic.Value != "curio.btree" || Number(1) != 1 ||
+        if (values.Count != 8 || values[0] is not CurioValue.Text magic || magic.Value != "curio.btree" || Number(1) is not (1 or 2) ||
             Number(2) != definition.Id || Number(3) != definition.TableId || Number(4) != definition.Column ||
             Number(5) < 1 || Number(5) >= file.PageCount || Number(6) is < 1 or > 32 || Number(7) < 0)
             throw new CurioException("Invalid index identity/version/root metadata.");
-        return new Header((uint)Number(5), (int)Number(6), Number(7));
+        return new Header((uint)Number(5), (int)Number(6), Number(7), (int)Number(1));
     }
 
     internal static IEnumerable<CurioTableRow> Enumerate(CurioBufferedFile file, CurioIndexDefinition definition,
@@ -103,8 +103,10 @@ internal static partial class CurioBPlusTree
         var level = header.Height - 1;
         List<CurioRecord> entries;
         long next;
+        var seenNodes = new HashSet<uint>();
         (List<CurioRecord>, long) ReadNode(uint current, int expectedLevel)
         {
+            if (!seenNodes.Add(current)) throw new CurioException("Cyclic/shared index traversal.");
             visited();
             if (current == 0 || current >= file.PageCount) throw new CurioException("Invalid index node pointer.");
             var page = file.Read(current);
@@ -113,11 +115,12 @@ internal static partial class CurioBPlusTree
             var node = CurioRecordCodec.Decode(page.ReadSlot(0).Span).Values;
             if (node.Count != 3 || node[0] is not CurioValue.Int64 kind || kind.Value != (expectedLevel == 0 ? 0 : 1) ||
                 node[1] is not CurioValue.Int64 link || node[2] is not CurioValue.Int64 depth || depth.Value != expectedLevel ||
-                (expectedLevel > 0 && link.Value != -1) || (expectedLevel == 0 && link.Value != -1 && (link.Value <= current || link.Value >= file.PageCount)))
+                (expectedLevel > 0 && link.Value != -1) || (expectedLevel == 0 && link.Value != -1 && (link.Value < 1 || link.Value >= file.PageCount || (header.Version == 1 && link.Value <= current))))
                 throw new CurioException("Invalid index node header or leaf link.");
             var result = new List<CurioRecord>();
             CurioValue? previous = null;
             long previousPage = -1, previousSlot = -1;
+            var childPointers = new HashSet<long>();
             for (ushort slot = 1; slot < metadata.SlotCount; slot++)
             {
                 var record = CurioRecordCodec.Decode(page.ReadSlot(slot).Span);
@@ -129,7 +132,8 @@ internal static partial class CurioBPlusTree
                 if (compare > 0) throw new CurioException("Unsorted index entries.");
                 if (expectedLevel > 0)
                 {
-                    if (pointer.Value == 0 || pointer.Value >= current || pointer.Value <= previousPage)
+                    if (pointer.Value == 0 || pointer.Value >= file.PageCount || !childPointers.Add(pointer.Value) ||
+                        (header.Version == 1 && (pointer.Value >= current || pointer.Value <= previousPage)))
                         throw new CurioException("Invalid index child pointer.");
                 }
                 else if (fields[2] is not CurioValue.Int64 rowSlot || rowSlot.Value is < 0 or > ushort.MaxValue ||

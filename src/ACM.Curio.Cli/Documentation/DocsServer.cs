@@ -51,6 +51,8 @@ public static class DocsServer
         var playground = new SqlPlaygroundApi();
         app.Lifetime.ApplicationStopped.Register(playground.Dispose);
         app.MapPost("/api/sql/parse", (Func<HttpContext, Task<IResult>>)playground.HandleAsync);
+        app.MapPost("/api/sql/explain", (Func<HttpContext, Task<IResult>>)playground.HandleExplainAsync);
+        app.MapMethods("/assets/sql-demo-schema.json", ["GET", "HEAD"], () => Results.Json(SqlExplainDemo.DescribeSchema()));
         foreach (var asset in DocsCatalog.SvgAssets)
         {
             var svg = DocsCatalog.ReadResource("Assets." + asset);
@@ -71,7 +73,7 @@ public static class DocsServer
         await using var app = Create(port);
         await app.StartAsync(cancellationToken);
         output.WriteLine($"Curio docs: http://127.0.0.1:{port}/");
-        output.WriteLine("Press Ctrl+C to stop. Docs and the syntax-only SQL playground never open a database.");
+        output.WriteLine("Press Ctrl+C to stop. Playground EXPLAIN uses only an isolated demo catalog; user databases are never opened.");
         await app.WaitForShutdownAsync(cancellationToken);
     }
 }

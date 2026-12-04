@@ -1,5 +1,13 @@
 [
   {
+    "id": "select-explain", "label": "SELECT — explain filtering, ordering, and limit", "reference": "/sql/select", "valid": true,
+    "sql": "SELECT p.id, p.name AS person\nFROM people AS p\nWHERE p.score >= 10 OR p.name IS NULL\nORDER BY person ASC NULLS LAST\nLIMIT 10;"
+  },
+  {
+    "id": "select-join", "label": "SELECT — explain a left join", "reference": "/sql/select", "valid": true,
+    "sql": "SELECT p.id AS person_id, p.name, i.item\nFROM people AS p\nLEFT JOIN items AS i ON p.id = i.owner\nWHERE p.id >= 1\nORDER BY person_id ASC, i.item ASC NULLS LAST\nLIMIT 10;"
+  },
+  {
     "id": "select", "label": "SELECT — joins, parameters, and ordering", "reference": "/sql/select", "valid": true,
     "sql": "SELECT p.id AS person_id, p.name, i.item\nFROM people AS p\nLEFT JOIN items AS i ON p.id = i.owner\nWHERE p.id >= @minimum AND i.item IS NOT NULL\nORDER BY person_id DESC NULLS LAST\nLIMIT @count;"
   },

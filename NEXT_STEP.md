@@ -1,25 +1,19 @@
-# Next step: SQL SELECT binding and execution
+# Next step: SELECT COUNT aggregates
 
-## Goal
+## Active track and goal
 
-Bind the syntax-only SELECT AST to the existing relational executor and execute read queries against an explicitly opened connection. Keep parsing independent of storage; never reinterpret `sql parse` as execution.
+Follow [FEATURES.md](FEATURES.md): add COUNT(*) and COUNT(column) as a small end-to-end SQL feature Dru can execute through the CLI. Advanced durability is paused in [DURABILITY-ROADMAP.md](DURABILITY-ROADMAP.md); v3 migration/in-place WAL are not prerequisites and must not resume automatically.
 
-## Contract to settle
+## Contract to settle before implementation
 
-- Catalog/table/alias resolution, column ambiguity, qualified references, and wildcard expansion.
-- Projection aliases, join scopes, predicate typing/nulls, ORDER BY alias visibility, and LIMIT validation.
-- Named typed parameter bindings, exact integer-range checks, missing/unused parameter policy, and no implicit coercion.
-- Mapping parsed joins/order/filter/projection/limit to executor plans without unsupported semantic rewrites.
-- Read-scope, budget, disposal, source-lineage, and repeated-plan lifetime contracts.
-- A separate explicit database CLI execution surface; syntax inspection remains directory-free and read-only.
+- Global aggregates over existing FROM/WHERE input: COUNT(*) counts rows; COUNT(column) counts non-NULL values. Return one non-null int64 result per aggregate, including zero for empty input, with checked overflow.
+- Initially require explicit output aliases. Define output ordering/metadata and aggregate-result lineage without inventing a physical record ID.
+- Bind column names/types and reject invalid arity, COUNT(), nested aggregates, aggregate/nonaggregate mixtures and aggregates in WHERE/ON before pulling rows. Preserve existing parameter validation and SELECT behavior.
+- Define ORDER BY/LIMIT interaction with the single aggregate result using existing binding/budget/lifetime contracts; do not silently rewrite input limits or skip validation.
+- Preserve parser/engine independence. Add a real aggregate operator and typed binding, not a CLI-only row-count shortcut.
 
-## Required evidence
+## Scope and evidence
 
-- Parser-to-result tests across SELECT features, duplicates/nulls, parameters, temporal types, joins, ordering, and limits.
-- Unknown/ambiguous names, duplicate aliases, missing parameters, type/range errors, and unsupported features fail clearly before row execution where possible.
-- Source spans in binding diagnostics and observable bound plans.
-- One-frame cache, early disposal/error cleanup, no logical writes, existing suites green, and documented examples.
+Deliver parser/AST, engine operator, binder, CLI execution/Explain, statement docs, runnable examples and docs playground Parse/demo-schema Explain parity. Browser endpoints remain non-executing and never open user databases. Test empty/all-NULL/mixed inputs, WHERE, existing joined input semantics, multiple counts, aliases, parameters, errors, resource lifetime, one-frame cache and unchanged database bytes for SELECT. Run focused and full Debug/Release checks.
 
-## Deferred
-
-INSERT/UPDATE/DELETE and CREATE/DROP TABLE execution, transactions, optimizer selection, aggregation, additional SQL syntax, external spilling, char/varchar semantics, and incremental index maintenance. Their basic syntax is documented in SQL.md; completed work/evidence belongs in HISTORY.md, not the roadmap.
+GROUP BY/HAVING, SUM/AVG/MIN/MAX, aggregate DISTINCT, expression arguments beyond columns, nested/window aggregates and new persisted types are later slices. Keep current storage/recovery guarantees and ordinary-write behavior unchanged. This file selects the next task; COUNT is not implemented by the roadmap change itself.

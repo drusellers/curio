@@ -160,8 +160,12 @@ public class SqlPlaygroundTests
             Assert.That(response.ToString(), Does.Contain("100 Continue")); return socket;
         }
         using var first = await HoldBody(); using var second = await HoldBody();
-        using (var request = Request("SELECT id FROM t"))
-        using (var response = await _client.SendAsync(request)) Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        using (var request = Request("SELECT id FROM people"))
+        {
+            request.RequestUri = new Uri("/api/sql/explain", UriKind.Relative);
+            using var response = await _client.SendAsync(request);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests)); // Parse and explain share admission slots.
+        }
         first.Dispose(); second.Dispose();
         using var releasedBy = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var released = false;

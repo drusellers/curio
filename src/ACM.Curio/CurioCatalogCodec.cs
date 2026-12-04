@@ -26,7 +26,7 @@ internal static class CurioCatalogCodec
     internal static CurioTableDefinition Decode(ReadOnlySpan<byte> bytes)
     {
         var fields = CurioRecordCodec.Decode(bytes).Values;
-        if (fields.Count < 3 || fields[0] is not CurioValue.Int64 id || id.Value is < 1 or > uint.MaxValue ||
+        if (fields.Count < 3 || fields[0] is not CurioValue.Int64 id || id.Value == 0 || id.Value < -(long)uint.MaxValue || id.Value > uint.MaxValue ||
             fields[1] is not CurioValue.Text name || fields[2] is not CurioValue.Int64 count ||
             count.Value is < 1 or > CurioTableSchema.MaxColumns || fields.Count != 3 + count.Value * 3)
             throw new CurioException("Invalid catalog table definition.");
@@ -39,6 +39,6 @@ internal static class CurioCatalogCodec
                 throw new CurioException("Invalid catalog column definition.");
             columns[index] = new CurioColumn(columnName.Value, (CurioColumnType)type.Value, nullable.Value == 1);
         }
-        return new CurioTableDefinition((uint)id.Value, new CurioTableSchema(name.Value, columns));
+        return new CurioTableDefinition((uint)Math.Abs(id.Value), new CurioTableSchema(name.Value, columns));
     }
 }

@@ -17,6 +17,13 @@ public static class DocsCatalog
         new Page("/filesystem", "Filesystem layout", "FILESYSTEM.md"),
         new Page("/pages", "Page anatomy", "PAGES.md"),
         new Page("/tables", "Tables & catalog", "TABLES.md"),
+        new Page("/audit", "Read-only ownership audit", "AUDIT.md"),
+        new Page("/heap-check", "Heap integrity validation", "HEAP-CHECK.md"),
+        new Page("/transactions", "Transactions & redo recovery", "TRANSACTIONS.md"),
+        new Page("/durability", "Persistence states & barriers", "DURABILITY.md"),
+        new Page("/wal", "Page redo & checkpoints", "WAL.md"),
+        new Page("/wal/pages", "Page LSN & no-steal contract", "WAL-PAGES.md"),
+        new Page("/wal/registry", "File registry & adoption authority", "WAL-REGISTRY.md"),
         new Page("/types", "Supported types", "TYPES.md"),
         new Page("/buffer", "Buffer management", "BUFFER.md"),
         new Page("/indexes", "Persistent indexes", "INDEXES.md"),
@@ -32,6 +39,8 @@ public static class DocsCatalog
         new Page("/sql/drop-table", "DROP TABLE", "SQL-DROP-TABLE.md"),
         new Page("/format", "Storage format", "FORMAT.md"),
         new Page("/plan", "Roadmap", "PLAN.md"),
+        new Page("/plan/features", "SQL & user-facing features", "FEATURES.md"),
+        new Page("/plan/durability", "Paused durability roadmap", "DURABILITY-ROADMAP.md"),
         new Page("/next-step", "Next step", "NEXT_STEP.md"),
         new Page("/history", "Project history", "HISTORY.md"),
     });
@@ -88,7 +97,7 @@ public static class DocsCatalog
               <aside>
                 <a class="brand" href="/">Curio<span>database internals, made visible</span></a>
                 <nav aria-label="Documentation">{{navigation}}</nav>
-                <p class="note">Documentation &amp; syntax tools · no database opened</p>
+                <p class="note">Documentation &amp; SQL tools · no user database opened</p>
               </aside>
               <main id="content" tabindex="-1"><article>{{sqlNavigation}}{{content}}</article></main>
             </body>

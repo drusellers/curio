@@ -1,57 +1,26 @@
 # Implementation roadmap
 
-Only future work belongs here, in intended order—not simultaneous tasks. `NEXT_STEP.md` narrows the roadmap to one engine task. Remove completed items and document shipped behavior in reference guides and decisions/evidence in [History](HISTORY.md).
+## Active direction — SQL and user-facing features
 
-## Next — SQL surface
+[FEATURES.md](FEATURES.md) is the active roadmap: ship small vertical slices of SQL syntax, execution, CLI usability and examples Dru can try. The recommended first slice is COUNT(*) / COUNT(column); [NEXT_STEP.md](NEXT_STEP.md) defines its implementation contract. Listed syntax is future work until its slice ships.
 
-- SELECT binding: catalog/name/alias resolution, typed parameters, wildcard expansion, and executor plans;
-- SELECT execution with end-to-end result/ownership tests;
-- INSERT/UPDATE/DELETE binding and execution, including honest non-transactional failure contracts;
-- CREATE/DROP TABLE binding/execution and safe file/cache/catalog ownership for drop;
-- future SQL syntax extensions only when explicitly scoped, with persistence and unsupported-feature tests.
+## Paused direction — Durability and storage evolution
 
-## Candidate char/varchar field declarations
+[DURABILITY-ROADMAP.md](DURABILITY-ROADMAP.md) preserves the exact slotted-v3 conversion/preflight resume point, adoption/recovery work, in-place WAL, platform evidence and certification backlog. It links all existing tested contracts and historical evidence. This track is paused, not discarded or completed; it is **not a gate for feature development**.
 
-Dru deferred these declarations; do not assume they are aliases or supported codec tags.
+Existing v2 storage, bounded transaction recovery and their documented limitations remain the supported baseline. Candidate v3/registry formats remain inactive. Fix concrete correctness regressions, but do not automatically resume advanced storage work after a feature finishes.
 
-- Decide whether to add `char(n)` and `varchar(n)` and where their constraints belong.
-- Select the unit of length, padding/trimming, overflow behavior, comparison semantics, and physical representation.
-- Specify schema/catalog encoding and compatibility without silently changing existing text.
-- Add API/CLI, boundary, Unicode, exact-byte, malformed-input, and persistence tests before listing them as supported.
+## Other deferred engine optimization
 
-## Relational extensions
+- Optimize duplicate-key ancestry/path discovery and add safe index free-page reuse.
+- Formal occupancy/min-fill bounds and external-sort bulk-build improvements.
+- Hash/index-assisted joins, external spilling and top-N/order-aware optimization with visible plans, budgets and resource lifetime.
+- Planner selection and performance benchmarks with observable read/write costs.
 
-- explicitly scoped aggregation/grouping and distinct/set operations;
-- additional join kinds and hash/index-assisted strategies;
-- external spilling and top-N/order-aware optimization with visible resource contracts.
+User-visible unique/composite indexes and SQL/schema extensions are candidates in FEATURES.md; integrity/recovery-specific evaluation is retained in DURABILITY-ROADMAP.md. Neither backlog is permission for opportunistic scope expansion.
 
-## Incremental index maintenance and extensions
+## Scope and roadmap maintenance
 
-- incremental B+ tree insertion splits and delete/rebalance/merge behavior;
-- occupancy/min-fill and external-sort bulk-build improvements;
-- evaluate uniqueness, composite/expression/prefix indexes, and overflow keys;
-- explicit heap/index failure consistency and planner selection contracts.
+Exactly one active task belongs in NEXT_STEP.md. Both track roadmaps contain future work only; record completed behavior in reference guides and decisions/evidence in HISTORY.md. Explicit direction from Dru changes tracks; do not silently return to a paused track.
 
-Do not treat rebuild-on-mutation as incremental maintenance or imply transactional guarantees before implementing them.
-
-## Durability and transactions
-
-- transaction boundaries and atomicity;
-- WAL record formats, force ordering, checkpoints, and crash recovery;
-- explicit isolation and single-process concurrency policy;
-- only then consider locks or MVCC.
-
-Define atomic heap/catalog/index publication and recovery rather than treating temporary files or dirty markers as a substitute for WAL.
-
-## Hardening and evaluation
-
-- database-wide consistency checks and diagnostic/repair tooling, including orphan files and catalogs;
-- evaluate checksums and integrity markers;
-- broader crash/fault testing and repeatable demonstrations;
-- benchmarks explaining memory/write-amplification trade-offs;
-- file-size/offset limit hardening and migration/downgrade policies;
-- document SQL and recovery as they ship.
-
-## Deferred possibilities
-
-Replication, sharding, distributed operation, cost-based optimization, production concurrency, broad SQL compatibility, further scalar types beyond explicit requests, and compatibility with other database formats remain outside near-term scope.
+Replication, sharding, distributed operation, cost-based production optimization, broad SQL compatibility and compatibility with other database formats remain outside near-term scope. char/varchar remain explicitly deferred candidates until separately scoped.

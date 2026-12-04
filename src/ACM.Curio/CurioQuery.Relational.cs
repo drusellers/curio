@@ -5,13 +5,24 @@ public sealed partial class CurioQuery
     public CurioQuery OrderBy(params CurioSortKey[] keys) => OrderBy(new CurioQueryBudget(), keys);
     public CurioQuery OrderBy(CurioQueryBudget budget, params CurioSortKey[] keys)
     {
+        ArgumentNullException.ThrowIfNull(keys);
+        return OrderByExpressions(budget, keys.Select(key =>
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return new CurioSortExpressionKey(new CurioScalarExpression.Column(key.Column), key.Direction, key.Nulls);
+        }).ToArray());
+    }
+
+    public CurioQuery OrderByExpressions(params CurioSortExpressionKey[] keys) => OrderByExpressions(new CurioQueryBudget(), keys);
+    public CurioQuery OrderByExpressions(CurioQueryBudget budget, params CurioSortExpressionKey[] keys)
+    {
         ArgumentNullException.ThrowIfNull(budget); ArgumentNullException.ThrowIfNull(keys); budget.Validate();
         if (keys.Length is < 1 or > 64) throw new CurioException("Ordering requires 1..64 sort keys.");
         var bound = keys.Select(key =>
         {
             ArgumentNullException.ThrowIfNull(key);
             if (!Enum.IsDefined(key.Direction) || !Enum.IsDefined(key.Nulls)) throw new CurioException("Invalid sort direction or null placement.");
-            return (Scalar: CurioExpressionBinder.Bind(new CurioScalarExpression.Column(key.Column), Columns), Key: key);
+            return (Scalar: CurioExpressionBinder.Bind(key.Expression, Columns), key.Direction, key.Nulls);
         }).ToArray();
         return new(new SortOperator(_root, _owner, budget, bound), _owner, _depth + 1, _ensureOpen);
     }

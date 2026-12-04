@@ -17,8 +17,37 @@ public static class CliApplication
                mise cli docs --serve [--port 7070]
                mise cli sql parse "<one SQL statement>"
 
-          docs --serve                      Serve docs and syntax-only SQL playground on localhost
+          docs --serve                      Serve docs and SQL parse/demo-explain playground on localhost
           sql parse "<statement>"           Inspect SQL AST; never open/modify a database
+
+          sql execute "<SELECT>" [--explain] Execute SELECT, including inner/left joins (requires directory)
+              [--param name typed-value]... Bind bare parameter names (e.g. --param id int64:1)
+              [--buffer-rows n] [--buffer-bytes n]  Per-buffer budgets; require SQL JOIN or ORDER BY
+
+          sql insert "<INSERT VALUES>" [--param name typed-value]... [--explain]
+                                            Explicit non-transactional writes; explain never inserts
+
+          sql update "<UPDATE>" [--param name typed-value]... [--all] [--explain]
+              [--buffer-rows n] [--buffer-bytes n]  Capture budget; no WHERE requires --all to write
+
+          sql delete "<DELETE>" [--param name typed-value]... [--all] [--explain]
+              [--buffer-rows n] [--buffer-bytes n]  ID capture budget; no WHERE requires --all to delete
+
+          sql create "<CREATE TABLE>" [--explain]
+                                            Explicit non-transactional DDL; omitted nullability is NULL
+
+          sql drop "<DROP TABLE>" [--explain]
+                                            Retire table/index IDs; delete only registered owned files
+
+          audit [--max-files n] [--max-pages n] [--max-definitions n]
+                                            Read-only existing DB ownership audit; never bootstrap/repair
+
+          check-heap <table> [--max-pages n] [--max-slots n] [--max-bytes n] [--max-issues n]
+                                            Read-only bounded heap/schema validation; no index checks
+
+          sql transaction "<write SQL>"... [--all]
+                                            Bounded isolated batch; page-delta redo and checkpoint
+                                            macOS/Linux sync profiles; no hardware power-loss certificate
 
           init                              Open/create a database; show info
           info                              Show directory, page count, byte length
@@ -65,7 +94,11 @@ public static class CliApplication
         Index ranges omit null keys; quote '*' for unbounded endpoints.
         Joins qualify columns as left.name/right.name. Select before sorting by aliases.
         Sort defaults: asc, nulls last, stable ties. Buffers: 10000 rows / 16777216 bytes.
-        Pipeline: scan -> join -> filters -> projection -> sort -> limit. SQL execution is not wired.
+        Query pipeline: scan -> join -> filters -> projection -> sort -> limit.
+        SQL pipeline: scans -> inner/left joins -> filters -> sort -> projection -> limit.
+        SQL joins: distinct source aliases, unambiguous bare input columns, left-to-right ON scope.
+        SQL ORDER BY: bare output names win over inputs; qualified names use inputs.
+        SQL LIMIT: unsigned literal/non-null int64 parameter in 0..2147483647. See SQL-SELECT.md.
 
         Typed values: null, int64:<signed decimal>, text:<text>, datetime:<ISO local>,
                       datetimez:<ISO with Z/offset>, duration:<[-][d.]hh:mm:ss[.fffffff]>.
@@ -73,11 +106,12 @@ public static class CliApplication
         No values means an empty row. int64 output uses decimal strings for precision.
 
         Page and slot IDs are zero-based decimal integers.
-        Database commands open/create the directory and primary file, then close it.
-        The docs and sql parse commands never open a database.
-        Mutations write and flush before returning. No concurrent connections.
+        Database commands except audit/check-heap open/create the directory and primary file, then close it.
+        sql parse never opens a database. Docs Explain uses only an isolated temporary demo catalog.
+        Successful mutations write and flush before returning. Standalone INSERT/UPDATE/DELETE/CREATE TABLE/DROP TABLE are non-transactional (sql transaction is explicit):
+        inspect completed/uncertain effects before retrying; no rollback. No concurrent connections.
         Output is JSON except help and page dump. Errors go to stderr.
-        Exit codes: 0 success, 1 storage/operation error, 2 invalid command/input.
+        Exit codes: 0 success, 1 storage/operation error (or audit findings/incomplete), 2 invalid command/input.
         Use 'mise cli help' for this message (--help also works when running directly).
         """;
 
@@ -101,6 +135,12 @@ public static class CliApplication
         if (args[0] == "docs")
             return await RunDocsAsync(args[1..], output, error, cancellationToken);
 
+        if (args.Length > 1 && args[1] == "check-heap")
+            return HeapIntegrityCommands.Run(args, output, error);
+
+        if (args.Length > 1 && args[1] == "audit")
+            return OwnershipAuditCommands.Run(args, output, error);
+
         Request request;
         try
         {
@@ -118,10 +158,55 @@ public static class CliApplication
         {
             var connectionString = new DbConnectionStringBuilder { ["Data Source"] = request.Directory }.ConnectionString;
             using var connection = CurioConnection.Open(connectionString);
-            Execute(connection, request, output);
-            return 0;
+            try
+            {
+                Execute(connection, request, output);
+                return 0;
+            }
+            catch (CurioTransactionException ex)
+            {
+                Json(error, new { error = new { kind = "transactionFailure", ex.Message, ex.Phase, ex.FailedBarrier, ex.CleanupBarrier, ex.CommitDecisionRecorded,
+                    recoveryRequired = ex.RecoveryRequired || connection.RecoveryRequired,
+                    rollbackPerformed = !ex.CommitDecisionRecorded && !ex.RecoveryRequired,
+                    cause = ex.InnerException?.Message, cleanupFailure = ex.CleanupFailure?.Message } });
+                return 1;
+            }
+            catch (SqlTransactionFailure ex)
+            {
+                Json(error, new { error = new { kind = "transactionFailure", ex.Message, ex.Phase, ex.PrimaryCause, ex.FailedBarrier, ex.CleanupBarrier, ex.CommitDecisionRecorded,
+                    rollbackPerformed = !ex.CommitDecisionRecorded && !ex.RecoveryRequired, ex.RecoveryRequired,
+                    cleanupFailure = ex.CleanupFailure?.Message } });
+                return 1;
+            }
+            catch (ACM.Curio.Sql.Execution.SqlDropTableException ex)
+            {
+                SqlDropTableCommands.ReportFailure(error, ex);
+                return 1;
+            }
+            catch (ACM.Curio.Sql.Execution.SqlCreateTableException ex)
+            {
+                SqlCreateTableCommands.ReportFailure(error, ex);
+                return 1;
+            }
+            catch (ACM.Curio.Sql.Execution.SqlDeleteException ex)
+            {
+                SqlDeleteCommands.ReportFailure(error, ex);
+                return 1;
+            }
+            catch (ACM.Curio.Sql.Execution.SqlUpdateException ex)
+            {
+                SqlUpdateCommands.ReportFailure(error, ex);
+                return 1;
+            }
+            catch (ACM.Curio.Sql.Execution.SqlInsertException ex)
+            {
+                // Report acknowledged/uncertain effects before disposal, which may itself retry
+                // dirty writeback or fail. A cleanup error must not hide the primary effects report.
+                SqlInsertCommands.ReportFailure(error, ex);
+                return 1;
+            }
         }
-        catch (Exception ex) when (ex is CurioException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is CurioException or ACM.Curio.Sql.Execution.SqlBindingException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             error.WriteLine($"Error: {ex.Message}");
             return 1;
@@ -163,7 +248,7 @@ public static class CliApplication
         if (args.Length < 2 || string.IsNullOrWhiteSpace(args[0]))
             throw new UsageException("A database directory and command are required.");
         var directory = args[0];
-        if (args[1] is "table" or "catalog" or "index" or "cache" or "query")
+        if (args[1] is "table" or "catalog" or "index" or "cache" or "query" or "sql")
         {
             try
             {
@@ -172,6 +257,12 @@ public static class CliApplication
                     "index" => IndexCommands.Parse(args, TypedData),
                     "cache" => CacheCommands.Parse(args),
                     "query" => QueryCommands.Parse(args, TypedData),
+                    "sql" => args.Length > 2 && args[2] == "transaction" ? SqlTransactionCommands.Parse(args) :
+                        args.Length > 2 && args[2] == "insert" ? SqlInsertCommands.Parse(args, TypedData) :
+                        args.Length > 2 && args[2] == "update" ? SqlUpdateCommands.Parse(args, TypedData) :
+                        args.Length > 2 && args[2] == "delete" ? SqlDeleteCommands.Parse(args, TypedData) :
+                        args.Length > 2 && args[2] == "create" ? SqlCreateTableCommands.Parse(args) :
+                        args.Length > 2 && args[2] == "drop" ? SqlDropTableCommands.Parse(args) : SqlSelectCommands.Parse(args, TypedData),
                     _ => TableCommands.Parse(args, TypedData),
                 };
                 return new Request(directory, args[1], DatabaseAction: action);

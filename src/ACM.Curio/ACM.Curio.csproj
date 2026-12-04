@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ACM.Curio.Tests" />
+    <InternalsVisibleTo Include="ACM.Curio.CrashProbe" />
+  </ItemGroup>
 </Project>

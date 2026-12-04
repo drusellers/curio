@@ -13,7 +13,8 @@ public sealed class CurioTable
     {
         _directory = directory;
         Definition = definition;
-        _ensureOpen = ensureOpen;
+        var generation = directory.Generation;
+        _ensureOpen = () => { ensureOpen(); if (generation != directory.Generation) throw new CurioException("Reopen table handles after transaction publication."); directory.CheckTable(definition.Id); };
         _indexes = indexes;
     }
 
@@ -23,13 +24,20 @@ public sealed class CurioTable
     internal void EnsureOpen() => _ensureOpen();
     internal IDisposable EnterQueryRead() => _directory.EnterRead();
 
-    public CurioRecordId Insert(CurioRecord record)
+    /// <summary>Non-writing insert preflight: ownership, schema/size, index health/files/key limits.
+    /// Reads metadata, not heap rows; it cannot guarantee that a later write or rebuild succeeds.</summary>
+    public void ValidateInsert(CurioRecord record)
     {
         _ensureOpen();
         _directory.CheckMutation();
         Schema.Validate(record);
-        var bytes = CurioRecordCodec.Encode(record);
         _indexes.CheckMutation(this, record);
+    }
+
+    public CurioRecordId Insert(CurioRecord record)
+    {
+        ValidateInsert(record);
+        var bytes = CurioRecordCodec.Encode(record);
         using var file = _directory.OpenTableFile(Definition.Id);
         CurioPage? destination = null;
         for (uint number = 0; number < file.PageCount; number++)
@@ -42,8 +50,9 @@ public sealed class CurioTable
         var slot = destination.WriteSlot(bytes);
         file.Write(destination);
         file.Flush();
-        _indexes.CompleteMutation(Definition.Id);
-        return new CurioRecordId(Definition.Id, destination.PageNumber, slot.Index);
+        var id = new CurioRecordId(Definition.Id, destination.PageNumber, slot.Index);
+        _indexes.CompleteMutation(Definition.Id, id, null, record);
+        return id;
     }
 
     public CurioRecord Read(CurioRecordId id)
@@ -58,6 +67,7 @@ public sealed class CurioTable
     /// <summary>Pull-based scan; dispose its enumerator to release the read scope.</summary>
     public IEnumerable<CurioTableRow> EnumerateRows()
     {
+        _ensureOpen();
         using var scope = _directory.EnterRead();
         using var file = _directory.OpenTableFile(Definition.Id);
         var pageCount = file.PageCount;
@@ -73,6 +83,37 @@ public sealed class CurioTable
         }
     }
 
+    /// <summary>Validate a captured update batch without publishing pages. Simulates each page's
+    /// replacements in supplied order, so combined growth is checked, not just each row in isolation.
+    /// Call only after disposing read cursors. Metadata/grouping costs are not a CLR heap budget.</summary>
+    public void ValidateUpdates(IReadOnlyList<CurioTableRow> replacements)
+    {
+        ArgumentNullException.ThrowIfNull(replacements);
+        _ensureOpen(); _directory.CheckMutation();
+        _indexes.CheckMutation(this, null);
+        var ids = new HashSet<CurioRecordId>();
+        foreach (var row in replacements)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+            CheckId(row.Id);
+            if (!ids.Add(row.Id)) throw new CurioException("Duplicate update target ID.");
+            Schema.Validate(row.Record);
+            _indexes.CheckMutation(this, row.Record);
+        }
+        if (replacements.Count == 0) return;
+        using var file = _directory.OpenTableFile(Definition.Id);
+        foreach (var group in replacements.GroupBy(row => row.Id.Page))
+        {
+            // Buffered reads are caller-owned snapshots; no Write/MarkDirty/flush is performed.
+            var page = file.Read(group.Key);
+            foreach (var row in group)
+            {
+                _ = DecodeRow(page, row.Id.Slot);
+                page.UpdateSlot(row.Id.Slot, CurioRecordCodec.Encode(row.Record));
+            }
+        }
+    }
+
     /// <summary>Updates in place by ID; growth must fit on the original page. No relocation.</summary>
     public void Update(CurioRecordId id, CurioRecord record)
     {
@@ -83,12 +124,38 @@ public sealed class CurioTable
         _indexes.CheckMutation(this, record);
         using var file = _directory.OpenTableFile(Definition.Id);
         var page = file.Read(id.Page);
-        _ = DecodeRow(page, id.Slot);
+        var before = DecodeRow(page, id.Slot);
         page.UpdateSlot(id.Slot, bytes);
         _indexes.BeginMutation(Definition.Id);
         file.Write(page);
         file.Flush();
-        _indexes.CompleteMutation(Definition.Id);
+        _indexes.CompleteMutation(Definition.Id, id, before, record);
+    }
+
+    /// <summary>Validate a captured delete batch on private page snapshots without publishing.
+    /// Checks unique/live/owned IDs, ownership and index restrictions; no rollback guarantee.</summary>
+    public void ValidateDeletes(IReadOnlyList<CurioRecordId> targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        _ensureOpen(); _directory.CheckMutation();
+        _indexes.CheckMutation(this, null);
+        var ids = new HashSet<CurioRecordId>();
+        foreach (var id in targets)
+        {
+            CheckId(id);
+            if (!ids.Add(id)) throw new CurioException("Duplicate delete target ID.");
+        }
+        if (targets.Count == 0) return;
+        using var file = _directory.OpenTableFile(Definition.Id);
+        foreach (var group in targets.GroupBy(id => id.Page))
+        {
+            var page = file.Read(group.Key);
+            foreach (var id in group)
+            {
+                _ = DecodeRow(page, id.Slot);
+                page.DeleteSlot(id.Slot);
+            }
+        }
     }
 
     public void Delete(CurioRecordId id)
@@ -98,12 +165,12 @@ public sealed class CurioTable
         _indexes.CheckMutation(this, null);
         using var file = _directory.OpenTableFile(Definition.Id);
         var page = file.Read(id.Page);
-        _ = DecodeRow(page, id.Slot);
+        var before = DecodeRow(page, id.Slot);
         page.DeleteSlot(id.Slot);
         _indexes.BeginMutation(Definition.Id);
         file.Write(page);
         file.Flush();
-        _indexes.CompleteMutation(Definition.Id);
+        _indexes.CompleteMutation(Definition.Id, id, before, null);
     }
 
     /// <summary>Read a page for diagnostics; mutations to it are not written back by this API.</summary>

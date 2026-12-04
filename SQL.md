@@ -2,20 +2,22 @@
 
 Curio parses a small SQL dialect using PEG/packrat. This reference separates each command's synopsis, clauses, output AST, examples, diagnostics, and compatibility notes, with shared lexical/resource rules below.
 
-> **Syntax only.** Statements are not bound or executed. Parsing DROP TABLE never drops anything. Catalog resolution, name/type/range checks, parameter values, and storage effects belong to later work. Existing directory-based table/query commands remain the executable interface.
+> **Parsing versus execution.** `sql parse` and the playground's Parse button only inspect syntax; parsing DROP TABLE never drops anything. The playground's Explain SELECT button binds against a fixed demo schema without executing the query. A separate `<directory> sql execute "..."` command now executes the [SELECT subset](SQL-SELECT.md#single-table-execution), with catalog/name/type/range checks. Typed named parameters are supported by the C# binder and CLI; INNER/LEFT joins and ORDER BY/LIMIT are also bound; INSERT VALUES executes only through the separate explicit `<directory> sql insert "..."` write surface with full prevalidation and non-transactional failure reporting. UPDATE executes through `<directory> sql update "..."`, with bounded target capture, whole-batch preflight, simultaneous assignments, and non-transactional effects reporting; unfiltered CLI execution requires `--all`. DELETE uses `<directory> sql delete "..."`, with bounded ID capture/preflight and the same explicit no-WHERE `--all` CLI guard and non-transactional effects reporting. CREATE TABLE executes only through `<directory> sql create "..."`, with full schema validation, SQL-nullable defaults, IF NOT EXISTS no-op semantics, and non-transactional catalog/heap effects reporting. DROP TABLE executes only through `<directory> sql drop "..."`, with identity checks, owned-file preflight, versioned ID retirement, stale-handle invalidation, and non-transactional effects reporting. Parse/docs routes never execute DDL.
 
-[Open the SQL playground](SQL-PLAYGROUND.md) to edit examples, inspect ASTs and parser statistics, and locate errors. No database is opened, including for INSERT/DELETE/DROP.
+[Open the SQL playground](SQL-PLAYGROUND.md) to edit examples, inspect ASTs and parser statistics, and locate errors. No user database is opened. INSERT/DELETE/DROP can be parsed but cannot be explained or executed there.
+
+The explicit database `sql transaction` batch route wraps up to 64 write statements in a bounded isolated working copy with a whole-file redo commit decision. It does not add BEGIN/COMMIT/ROLLBACK grammar or make ordinary routes implicitly transactional. See [transaction and recovery limits](TRANSACTIONS.md).
 
 ## Supported statements
 
 | Command | Reference and purpose |
 | --- | --- |
 | [SELECT](SQL-SELECT.md) | Read-query syntax: sources, inner/left joins, filtering, projection, ordering, and limits. |
-| [INSERT](SQL-INSERT.md) | Optional target columns and one or more VALUES rows. |
-| [UPDATE](SQL-UPDATE.md) | Ordered assignments and optional WHERE. |
-| [DELETE](SQL-DELETE.md) | One target table and optional WHERE. |
-| [CREATE TABLE](SQL-CREATE-TABLE.md) | Ordered typed columns, nullability, and optional IF NOT EXISTS. |
-| [DROP TABLE](SQL-DROP-TABLE.md) | One target table and optional IF EXISTS. |
+| [INSERT](SQL-INSERT.md) | Optional target columns and one or more VALUES rows; explicit prevalidated non-transactional execution. |
+| [UPDATE](SQL-UPDATE.md) | Simultaneous original-row assignments and optional WHERE; explicit bounded non-transactional execution. |
+| [DELETE](SQL-DELETE.md) | One target table and optional WHERE; explicit bounded non-transactional deletion. |
+| [CREATE TABLE](SQL-CREATE-TABLE.md) | Explicit schema creation; ordered types, nullable-by-default columns, and validated IF NOT EXISTS. |
+| [DROP TABLE](SQL-DROP-TABLE.md) | Explicit identity-bound retirement/owned-file removal, with optional IF EXISTS. |
 
 Each page documents only Curio's implemented grammar, not PostgreSQL feature parity. Syntax notation uses brackets for optional parts, braces for alternatives, and ellipses for repetition. Examples in SQL code blocks are single parseable statements; synopses are notation, not executable samples.
 
@@ -32,7 +34,7 @@ mise cli sql parse "DROP TABLE IF EXISTS people"
 
 Direct use is `curio sql parse "..."`. Quote one statement as one argument; there is no directory argument. Success prints `{ ast, statistics }` JSON. Polymorphic AST nodes have a `kind` discriminator; enum values are strings and integer spellings remain strings for precision. Syntax/resource/usage errors return 2 without partial JSON. Cancellation returns 1. Help is `mise cli sql --help`.
 
-The [browser playground](SQL-PLAYGROUND.md) calls the same parser via a loopback, same-origin, bounded POST endpoint. It returns an AST or diagnostics, not rows or an execution plan. The reference pages need no JavaScript.
+The [browser playground](SQL-PLAYGROUND.md) calls the same parser via a loopback, same-origin, bounded POST endpoint. Parse returns an AST or diagnostics; a separate Explain SELECT request uses the real binder to produce a demo-schema plan and result columns, never rows. The reference pages need no JavaScript.
 
 ## Expressions and lexical rules
 
@@ -42,7 +44,7 @@ Scalar expressions are unquoted column references, integer/string/NULL literals,
 
 Integer tokens are contiguous signed decimal spellings, including optional `+`/`-` and leading zeros. They retain their exact text, including out-of-int64 values, up to 128 digits. Floats, exponents, hex, arithmetic, and whitespace between sign/digits are unsupported. LIMIT uses unsigned decimal or a named parameter instead. Range/type conversion is deferred to binding.
 
-Strings use single quotes and doubled-quote escaping (`'Dru''s'`). Backslash is literal, not an escape introducer. Strings can include newlines and valid surrogate pairs, but reject NUL and unpaired surrogate units. Comment punctuation and semicolons inside strings are ordinary content. No casts or typed temporal-literal syntax is implemented; typed temporal parameters can be bound in a future execution layer.
+Strings use single quotes and doubled-quote escaping (`'Dru''s'`). Backslash is literal, not an escape introducer. Strings can include newlines and valid surrogate pairs, but reject NUL and unpaired surrogate units. Comment punctuation and semicolons inside strings are ordinary content. No casts or typed temporal-literal syntax is implemented; typed temporal parameters can be supplied through the [SELECT binder/CLI](SQL-SELECT.md#typed-parameter-bindings).
 
 NULL is a scalar syntax node, not a conversion or evaluated truth value. TRUE/FALSE are predicate constants only, not SELECT/VALUES scalar items or persisted boolean types.
 
@@ -56,7 +58,7 @@ No predicate is evaluated while parsing. See [relational null/comparison semanti
 
 Keywords compare ordinally ignoring case. Identifiers preserve spelling and are 1..64 ASCII letters/digits/underscores, starting with a letter/underscore. The dialect reserves its structural/type words and common unsupported clause words, not the entire SQL-standard keyword catalog. Quoted identifiers and schema-qualified tables are unsupported; persistent naming rules are unchanged.
 
-Named parameters use `@name`, with the same lexical identifier shape but permitting reserved words such as `@select`. Positional `?`/`$1` and `:name` forms are unsupported. Values/types are not supplied by the parser or playground. Duplicate names, ambiguity, missing objects, and missing parameters are binding concerns.
+Named parameters use `@name`, with the same lexical identifier shape but permitting reserved words such as `@select`. Positional `?`/`$1` and `:name` forms are unsupported. Values/types are not supplied by the parser or playground. For SELECT, INSERT, UPDATE, and DELETE, the binder/CLI accepts up to 64 immutable typed values under bare case-insensitive names. Repeated references are allowed; duplicate supplied names and missing/unused bindings fail before row execution. See [typed parameter bindings](SQL-SELECT.md#typed-parameter-bindings).
 
 ### Whitespace, comments, and statement boundaries
 
@@ -137,4 +139,4 @@ dotnet test --no-restore -c Release
 
 The suites cover statement families, ASTs/spans, malformed/unsupported syntax, limits, culture/Unicode/comments, generated prefixes, concurrent sessions, and syntax-only CLI/browser isolation. Statement-page SQL examples and playground examples are checked against the parser to avoid documentation drift.
 
-These pages use PostgreSQL-style reference organization as a quality goal, not a compatibility promise. See each command's Compatibility section. For comparison, the [PostgreSQL SQL command reference](https://www.postgresql.org/docs/current/sql-commands.html) describes PostgreSQL itself, not Curio. Binding/execution, DML/DDL effects, constraints, and richer grammar remain future work in [the roadmap](PLAN.md).
+These pages use PostgreSQL-style reference organization as a quality goal, not a compatibility promise. See each command's Compatibility section. For comparison, the [PostgreSQL SQL command reference](https://www.postgresql.org/docs/current/sql-commands.html) describes PostgreSQL itself, not Curio. Constraints and richer SQL extensions remain future work in [the roadmap](PLAN.md).

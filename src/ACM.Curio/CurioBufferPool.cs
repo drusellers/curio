@@ -106,6 +106,11 @@ public sealed partial class CurioBufferPool : IDisposable
         if (_frames.Values.Any(f => f.Pins > 0 || f.Dirty)) throw new CurioException("Cannot discard pinned or dirty frames.");
         _frames.Clear();
     }
+    internal void Abandon()
+    {
+        if (_frames.Values.Any(frame => frame.Pins > 0)) throw new CurioException("Release leases before abandoning a transaction workspace.");
+        _frames.Clear(); _disposed = true; // Only private uncommitted workspaces; never used for ordinary dirty live state.
+    }
     public void Dispose()
     {
         if (_disposed) return;

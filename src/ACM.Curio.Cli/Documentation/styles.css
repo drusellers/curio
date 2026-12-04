@@ -58,7 +58,7 @@ label { font-weight: 650; }
 summary { cursor: pointer; font-weight: 650; }
 .ast-output { max-height: 38rem; font-size: .85rem; }
 .ast-output code { font-size: 1em; }
-.playground noscript { grid-column: 1 / -1; }
+.playground noscript, .playground .demo-schema { grid-column: 1 / -1; }
 @media (max-width: 1150px) { .playground { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 500px) { .example-controls label, .example-controls select { flex-basis: 100%; } }
 @media print { aside, .skip-link, .playground, .statement-nav { display: none; } main { margin: 0; padding: 0; } pre, code { white-space: pre-wrap; } }

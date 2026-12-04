@@ -1,5 +1,7 @@
 # Buffer management
 
+The [future page-LSN/no-steal contract](WAL-PAGES.md) is now documented with an isolated candidate-envelope codec. It is **not an active writeback policy**. This cache still operates on version-2 pages; ordinary dirty eviction has no WAL authorization gate. Do not claim in-place WAL from the candidate format or the commit-time page-delta journal.
+
 Every connection owns a shared, bounded **LRU page cache**, used by primary, catalog, table, index-catalog, and published index reads. Default capacity is **64 frames**. Configure it with `CurioConnection.Open(connectionString, bufferPages: 8)`.
 
 A key is **canonical file path + page number**, not page number alone. Page zero in two table files cannot collide. Symlink aliases and external writers are not supported identity/coherency mechanisms.

@@ -1,7 +1,9 @@
 <Solution>
   <Project Path="src/ACM.Curio.Cli/ACM.Curio.Cli.csproj" />
+  <Project Path="src/ACM.Curio.CrashProbe/ACM.Curio.CrashProbe.csproj" />
   <Project Path="src/ACM.Curio.Parsing/ACM.Curio.Parsing.csproj" />
   <Project Path="src/ACM.Curio.Sql/ACM.Curio.Sql.csproj" />
+  <Project Path="src/ACM.Curio.Sql.Execution/ACM.Curio.Sql.Execution.csproj" />
   <Project Path="src/ACM.Curio.Sql.Tests/ACM.Curio.Sql.Tests.csproj" />
   <Project Path="src/ACM.Curio.Parsing.Tests/ACM.Curio.Parsing.Tests.csproj" />
   <Project Path="src/ACM.Curio.Tests/ACM.Curio.Tests.csproj" />

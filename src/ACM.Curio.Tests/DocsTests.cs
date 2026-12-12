@@ -57,6 +57,9 @@ public class DocsTests
         Assert.That(html, Does.Contain($"href=\"{route}\" aria-current=\"page\""));
         Assert.That(html, Does.Contain("href=\"/styles.css\""));
         Assert.That(html, Does.Contain("Skip to content"));
+        Assert.That(html, Does.Contain("<header class=\"site-header\">"));
+        Assert.That(html, Does.Contain("aria-label=\"d / curio home\">d / curio</a>"));
+        Assert.That(html, Does.Contain("<html lang=\"en\" data-theme=\"dtools\">"));
         if (route == "/") Assert.That(html, Does.Contain("<a href=\"/types\">TYPES.md</a>"));
         Assert.That(html, Does.Not.Contain("<script"));
         Assert.That(response.Headers.GetValues("Content-Security-Policy").Single(), Does.Contain("default-src 'none'"));
@@ -88,7 +91,13 @@ public class DocsTests
         using var css = await client.GetAsync("/styles.css");
         Assert.That(css.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(css.Content.Headers.ContentType!.MediaType, Is.EqualTo("text/css"));
-        Assert.That(await css.Content.ReadAsStringAsync(), Does.Contain("@media"));
+        var stylesheet = await css.Content.ReadAsStringAsync();
+        Assert.That(stylesheet, Does.Contain("--dtools-bg: oklch(22.7741% .01057 163.864)"));
+        Assert.That(stylesheet, Does.Contain("--dtools-action: color-mix(in oklab,"));
+        Assert.That(stylesheet, Does.Contain("color-scheme: dark"));
+        Assert.That(stylesheet, Does.Not.Contain("prefers-color-scheme"));
+        Assert.That(stylesheet, Does.Not.Contain("@import"));
+        Assert.That(stylesheet, Does.Contain("@media print"));
         using var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/types"));
         Assert.That(head.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await head.Content.ReadAsStringAsync(), Is.Empty);
@@ -127,7 +136,16 @@ public class DocsTests
         Assert.That(svg.Descendants().Any(element => element.Name.LocalName is "script" or "foreignObject" or "image" or "style"), Is.False);
         Assert.That(svg.Descendants().Any(element => element.Attribute("style") is not null), Is.False);
         var html = await client.GetStringAsync(guide);
-        Assert.That(html, Does.Contain($"src=\"/assets/{asset}\""));
+        if (DocsCatalog.SvgAssets.Contains(asset))
+        {
+            Assert.That(html, Does.Contain("class=\"docs-diagram\""));
+            Assert.That(html, Does.Contain($"aria-labelledby=\"{svg.Root.Attribute("aria-labelledby")!.Value}\""));
+            Assert.That(html, Does.Not.Contain($"src=\"/assets/{asset}\""));
+            Assert.That(html, Does.Contain("var(--bg,").And.Contain("var(--ink,").And.Contain("var(--accent,"));
+            Assert.That(svg.Descendants().Attributes().Where(attribute => attribute.Name.LocalName is "fill" or "stroke")
+                .All(attribute => attribute.Value == "none" || attribute.Value.StartsWith("var(--", StringComparison.Ordinal)), Is.True);
+        }
+        else Assert.That(html, Does.Contain($"src=\"/assets/{asset}\""));
         Assert.That(html, Does.Contain($"href=\"/assets/{asset}\""));
         using var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/assets/" + asset));
         Assert.That(head.StatusCode, Is.EqualTo(HttpStatusCode.OK));

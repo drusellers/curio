@@ -12,6 +12,8 @@ mise cli docs --serve
 
 Open **http://127.0.0.1:7070/** for rendered documentation with navigation, type tables, code examples, storage layouts, and the roadmap.
 
+The top bar links to Documentation, the SQL playground, and the [Plan visualizer](PLAN-VISUALIZER.md). Paste Curio `--explain` JSON into the visualizer to explore an expandable operator tree entirely in the browser, without uploading data or executing queries.
+
 Start with the illustrated guides:
 
 - [How data is stored](STORAGE.md) — values → record bytes → slots → pages → file.

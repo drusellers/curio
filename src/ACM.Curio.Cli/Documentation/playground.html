@@ -21,18 +21,21 @@
       <pre id="error-context" aria-label="SQL error location"></pre>
       <button type="button" id="show-location" disabled>Focus error in editor</button>
     </div>
-    <dl id="parse-statistics" class="parse-statistics" aria-label="Parser statistics"></dl>
+    <details class="parser-diagnostics"><summary>Parser diagnostics</summary><dl id="parse-statistics" class="parse-statistics" aria-label="Parser statistics"></dl></details>
     <section id="explain-result" hidden aria-label="Bound demo query plan">
       <h3>Bound plan · demo schema</h3>
       <p>Real binder, empty demo tables. No rows read, cost estimates, or execution timings.</p>
-      <pre class="ast-output"><code id="sql-plan"></code></pre>
+      <p class="field-help">Expand or collapse an operator to explore its inputs.</p>
+      <ul id="sql-plan" class="plan-tree" aria-label="Query operators"></ul>
       <h4>Result columns</h4>
-      <pre class="ast-output"><code id="sql-columns"></code></pre>
+      <div id="sql-columns" class="result-columns"></div>
       <details><summary>Plan JSON (same shape as CLI --explain)</summary><pre class="ast-output"><code id="sql-plan-json"></code></pre></details>
     </section>
     <details id="ast-details" open>
-      <summary>Abstract syntax tree (AST)</summary>
-      <pre class="ast-output"><code id="sql-ast">No statement parsed yet.</code></pre>
+      <summary>Statement structure</summary>
+      <p class="field-help">Explore the clauses and expressions in your SQL. This is syntax, not an execution plan.</p>
+      <div id="sql-ast">No statement parsed yet.</div>
+      <details><summary>Raw AST JSON</summary><pre class="ast-output"><code id="sql-ast-json"></code></pre></details>
     </details>
   </div>
   <details class="demo-schema"><summary>Built-in demo schema (Explain only)</summary><pre><code id="demo-schema">Loading demo schema…</code></pre><p>Aliases, names, types, and nullability bind against these fixed empty tables—not your databases. INNER/LEFT joins, ORDER BY, and literal LIMIT are supported. Bare columns must be unambiguous and output names unique. This playground has no parameter inputs; referenced parameters report missing bindings. Use the CLI or C# API to supply values.</p></details>

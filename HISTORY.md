@@ -996,6 +996,66 @@ Dru explicitly redirected work toward SQL/user-facing features and requested tha
 - Updated README and durability references; embedded both roadmaps in the CLI docs at /plan/features and /plan/durability, with navigation/source-link resolution. Historical entries remain unchanged.
 - Added two served-roadmap cases and one roadmap-direction/resume-contract guard. Focused docs/playground suites pass **71 tests in Debug and 71 in Release**, without failures/skips/build warnings; git diff --check passes. The full engine suites were not rerun for this documentation/navigation-only change. No parser/execution/storage behavior changed, and no commit was made.
 
+## Documentation design review and dtools theme
+
+Dru requested a comparison against design.drusellers.com and an update to the dtools theme. Consulted the live agent guidance, typography/surfaces/navigation foundations, and published dtools CSS declarations.
+
+- Bundled the dtools palette and distinct action/link tokens locally; explicitly mark rendered pages with the theme and keep native controls dark regardless of OS appearance. This requested fixed theme intentionally overrides the design foundation's usual system default. No external dependencies or server/security/API changes.
+- Bounded prose measure while retaining wide reference/tool content, strengthened field boundaries and error styling, preserved readable disabled controls, quieted parser-statistic grouping, and added a light print treatment. Existing light SVG illustrations remain unchanged.
+- Added DOCS-DESIGN-REVIEW.md with prioritized recommendations for grouped navigation, a mobile disclosure, generated contents links, a shorter learning entry, related destinations, and separately authored dark diagrams. Navigation/content restructuring remains proposed, not shipped. NEXT_STEP.md still selects COUNT; no engine/roadmap work was resumed.
+- Focused documentation/Explain/playground Debug suite: **95 passed**, no failures/skips. Chromium smoke at 1440px and 390px covered home/types/storage/playground without document-level horizontal overflow, with successful Parse/Explain and no page JavaScript errors. Checked fixed theme under light OS emulation and white print background; inspected screenshots. Full engine suite and comprehensive accessibility/cross-browser audits were not run.
+
+## Documentation navigation selection refinement
+
+Dru rejected the selected navigation item's left-edge border after reviewing a screenshot. Removed that stripe from styles.css; selection retains its dtools background and bold text without shifting the label. Forced-colors mode uses a full outline instead of a colored stripe. Focused DocsTests: **44 passed**, no failures/skips; git diff --check passes.
+
+## Playground bound-plan disclosure tree
+
+Dru requested an actual tree control instead of the indented plan text on `/sql/playground`.
+
+- Render operators as nested lists with native, initially expanded details/summary disclosures, branch connectors, and wrapping descriptions. Unary pipelines and ordered join inputs use the same recursive renderer; leaves have no disclosure. Native controls supply keyboard and accessibility behavior without an incomplete custom ARIA tree widget. All server-provided strings still use textContent, not HTML.
+- Preserve result columns, raw CLI-shaped Plan JSON, and stale-result clearing; no API, binding, execution or storage changes. Updated SQL-PLAYGROUND.md and served-markup coverage. Preserved existing uncommitted documentation/theme work; NEXT_STEP.md remains COUNT.
+- Focused Debug docs/Explain/playground suite: **95 passed**, no failures/skips. JavaScript syntax and git diff --check pass. Chromium smoke at 1440px and 390px verified single-table/join trees, two join leaves, initially open branches, Enter/Space collapse/expand, edit invalidation, no horizontal overflow and no page JavaScript errors. Inspected the mobile screenshot. Restarted the local docs server on port 7070 with the rebuilt assets. Full engine suite and cross-browser audits were not run.
+
+## Playground readable Parse output
+
+Dru clarified that seeing JSON was not the requested human-friendly experience. The earlier change covered only Explain; Parse still exposed raw AST JSON as its main output.
+
+- Replaced the main Parse JSON dump with a native disclosure tree: readable clause labels, SQL source excerpts, compact column/literal leaves and recursive expression branches. Complete raw AST JSON remains collapsed underneath, and parser counters move into an optional diagnostics disclosure. Result columns now use named rows instead of preformatted text. Both Parse and Explain preserve safe text-only rendering, cancellation, errors and stale-result clearing; no server or execution contract changed.
+- Focused Debug docs/Explain/playground suite: **95 passed**. Chromium checked every bundled Parse example at 1440px and 390px, including syntax failure, hidden raw JSON/counters, keyboard disclosure, clearing on edit, no document overflow or page errors, and preserved Explain columns. The earlier single-table/join Explain smoke also passes. Inspected the mobile statement-tree screenshot; JavaScript syntax and git diff --check pass. Rebuilt and verified the actual served assets after restarting the listener on port 7070. Full engine/cross-browser suites were not run.
+
+## Playground horizontal space and tree density
+
+Dru requested better use of horizontal space after reviewing the readable statement tree.
+
+- Let the playground workspace escape the prose width cap, reduce its outer gutters, and allocate three-fifths of the desktop grid to results. Other reference pages retain their reading measure.
+- Put tree labels and SQL excerpts side by side with tighter rows and indentation. Native disclosures retain their keyboard behavior with explicit visual chevrons; narrow mobile screens stack excerpts without horizontal overflow.
+- Focused Debug docs/Explain/playground suite: **95 passed**. Existing Chromium checks pass for all bundled Parse examples and single-table/join Explain at 1440px and 390px, including keyboard disclosure, invalidation and no overflow/errors. Inspected the desktop tree screenshot; git diff --check passes. Restarted port 7070 with rebuilt assets. No full engine or cross-browser suite was run.
+
+## Theme-aware storage diagram
+
+Dru requested removal of the bright illustration on `/storage` and reusable authoring guidance in AGENT.md.
+
+- The asset was already SVG. Replaced its fixed light colors with semantic docs tokens and readable standalone dark fallbacks, preserving all geometry and worked-example values. Namespaced accessible labels and marker IDs. An allowlisted Markdig image renderer inlines only this trusted bundled diagram so it inherits the actual page theme and light print overrides; the full-size SVG URL remains available. No arbitrary SVG loading, Markdown HTML enabling, CSP relaxation, or changes to other diagrams.
+- Added the SVG authoring/security/testing pattern to AGENT.md and a responsive theme-aware diagram rule. Preserved existing uncommitted playground/theme work and the COUNT roadmap.
+- Focused Debug docs/Explain/playground suite: **95 passed**, no failures/skips. Chromium checks pass at 1440px and 390px for theme-color inheritance and no document overflow; white/black print and standalone dark fallback colors also pass, with no page errors. Inspected the desktop screenshot. Rebuilt/restarted the local listener on port 7070 and verified the served inline SVG; git diff --check passes. Full engine and cross-browser suites were not run.
+
+## Theme-aware diagrams across the documentation
+
+Applied the storage-diagram pattern to filesystem, page anatomy and query flow SVGs. All four bundled diagrams now use semantic theme colors with standalone dark fallbacks and namespaced accessible/marker IDs. The renderer uses the existing explicit SvgAssets allowlist; arbitrary resources remain excluded. Updated AGENT.md and extended inline/theme coverage to every diagram. Focused Debug docs/Explain/playground suite: **95 passed**; no full engine suite run.
+
+## Shared d / curio header
+
+Added a quiet full-width sticky header modeled on Dru's reference screenshot: bold `d / curio` home link, theme background and subtle bottom rule. Removed the duplicated sidebar brand, offset the desktop sidebar below the header, kept a compact mobile treatment, adjusted heading anchor clearance and hid the header in print. Shared-page markup tests cover the header/home link. Focused Debug docs/Explain/playground suite: **95 passed**; git diff --check passes. No engine behavior changed or full engine suite run.
+
+## Common tools navigation and plan visualizer
+
+Dru selected Documentation, SQL playground and a dedicated plan visualizer for the top bar.
+
+- Added shared top-level links with current-location styling and a compact two-row mobile header. `/tools/plan-visualizer` is a sidebar-free workspace accepting CLI JSON, a bare operator plan, or a full playground Explain response. Native disclosures, Expand all / Collapse all, a clearly illustrative example, clear and edit invalidation are included. Extracted the existing safe text-only tree builder into a bundled script shared with the playground.
+- Visualization stays entirely in the browser: no upload, persistence, query execution or new POST API. CSP enables only same-origin scripts for this page, not connections. Validate before rendering: 262,144 UTF-16 units, 512 nodes, 64 levels, 4,096 units per kind/description, required inputs arrays. Invalid input clears stale output. PLAN-VISUALIZER.md documents shape, limits and absence of cost/timing estimates; README links the tool.
+- Focused Debug docs/Explain/playground suite: **98 passed**. Chromium checks at 1440px/390px cover selected navigation, no horizontal overflow, native keyboard/bulk disclosures, all three input shapes, real demo Explain join output, malformed/oversized/deep/wide plans, text-only hostile labels, clear and edit invalidation, with no page errors. Existing playground single-table/join keyboard/tree smoke passes after sharing the renderer. Full engine/cross-browser suites were not run.
+
 ## Entry template
 
 Future entries should capture:

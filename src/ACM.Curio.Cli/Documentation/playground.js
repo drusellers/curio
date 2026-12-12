@@ -18,6 +18,7 @@ const errorContext = document.querySelector("#error-context");
 const locationButton = document.querySelector("#show-location");
 const statistics = document.querySelector("#parse-statistics");
 const ast = document.querySelector("#sql-ast");
+const astJson = document.querySelector("#sql-ast-json");
 let examples = [];
 let generation = 0;
 let controller = null;
@@ -40,6 +41,7 @@ function invalidate(message = "SQL changed. Parse or explain again to inspect th
   locationButton.disabled = true;
   statistics.replaceChildren();
   ast.textContent = "No statement parsed yet.";
+  astJson.textContent = "";
 }
 
 function loadExample() {
@@ -85,20 +87,60 @@ function showError(error) {
 
 function clearExplanation() {
   explanation.hidden = true;
-  plan.textContent = "";
+  plan.replaceChildren();
   columns.textContent = "";
   planJson.textContent = "";
 }
 
-function showExplanation(value) {
-  const lines = [];
-  function visit(node, depth) {
-    lines.push(`${"  ".repeat(depth)}${node.kind} — ${node.description}`);
-    for (const input of node.inputs || []) visit(input, depth + 1);
+function humanize(value) {
+  return value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, letter => letter.toUpperCase());
+}
+
+function showAst(value) {
+  const labels = { items: "Selected columns", from: "Read from", joins: "Joins", where: "Keep matching rows", orderBy: "Order results", limit: "Limit results", condition: "Condition", left: "Left operand", right: "Right operand", parts: "Name", terms: "Sort columns", count: "Row limit", alias: "Alias", expression: "Expression" };
+  function visit(node, label) {
+    if (Array.isArray(node)) {
+      return createTreeNode(label, `${node.length} ${node.length === 1 ? "item" : "items"}`, node.map((child, index) => visit(child, `Item ${index + 1}`)));
+    }
+    if (node === null || typeof node !== "object") return createTreeNode(label, String(node));
+    if (node.kind === "column" || node.parts || node.text !== undefined) {
+      const text = node.span ? editor.value.slice(node.span.start, node.span.end) : (node.text || node.parts.map(part => part.text).join("."));
+      return createTreeNode(label, text);
+    }
+    const children = Object.entries(node)
+      .filter(([key, child]) => key !== "span" && key !== "kind" && child !== null && (!Array.isArray(child) || child.length > 0))
+      .filter(([, child]) => typeof child === "object")
+      .map(([key, child]) => visit(child, labels[key] || humanize(key)));
+    const properties = Object.entries(node)
+      .filter(([key, child]) => key !== "kind" && child !== null && typeof child !== "object")
+      .map(([key, child]) => `${humanize(key)}: ${child}`);
+    // Show the author's SQL instead of serialized source offsets and punctuation.
+    const excerpt = node.span ? editor.value.slice(node.span.start, node.span.end).trim() : "";
+    return createTreeNode(node.kind ? `${label} · ${humanize(node.kind)}` : label, label === "Statement" ? "Clauses in source order" : excerpt || properties.join(" · "), children);
   }
-  visit(value.plan, 0);
-  plan.textContent = lines.join("\n");
-  columns.textContent = value.columns.map(column => `${column.name}: ${column.type || "untyped null"}${column.nullable ? " (nullable)" : " (not null)"}`).join("\n");
+  const tree = document.createElement("ul");
+  tree.className = "plan-tree syntax-tree";
+  tree.setAttribute("aria-label", "SQL statement structure");
+  tree.append(visit(value, "Statement"));
+  ast.replaceChildren(tree);
+  astJson.textContent = JSON.stringify(value, null, 2);
+}
+
+function showExplanation(value) {
+  function createOperator(node) {
+    return createTreeNode(node.kind, node.description, (node.inputs || []).map(createOperator));
+  }
+  plan.replaceChildren(createOperator(value.plan));
+  columns.replaceChildren();
+  for (const column of value.columns) {
+    const row = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = column.name;
+    const type = document.createElement("span");
+    type.textContent = `${column.type || "untyped null"} · ${column.nullable ? "nullable" : "required"}`;
+    row.append(name, type);
+    columns.append(row);
+  }
   planJson.textContent = JSON.stringify(value, null, 2);
   explanation.hidden = false;
 }
@@ -118,6 +160,7 @@ async function inspectSql(event, mode = "parse") {
   statistics.replaceChildren();
   clearExplanation();
   ast.textContent = "Parsing…";
+  astJson.textContent = "";
   result.setAttribute("aria-busy", "true");
   parseButton.disabled = true;
   explainButton.disabled = true;
@@ -132,13 +175,12 @@ async function inspectSql(event, mode = "parse") {
     const data = await response.json();
     if (ticket !== generation) return;
     showStatistics(data.statistics);
-    if (data.ast) ast.textContent = JSON.stringify(data.ast, null, 2);
+    if (data.ast) showAst(data.ast);
     if (!response.ok || data.success !== true) {
       if (!data.ast) ast.textContent = "No AST: the statement was not accepted.";
       showError(data.error);
       return;
     }
-    ast.textContent = JSON.stringify(data.ast, null, 2);
     if (explain) showExplanation(data.explanation);
     status.textContent = explain ? "SELECT bound against the demo schema. No query was executed; no rows were read." : `Syntax accepted: ${data.ast.kind}. No names/types were bound; nothing was executed.`;
     status.dataset.state = "success";

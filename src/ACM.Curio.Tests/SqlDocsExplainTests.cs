@@ -180,8 +180,14 @@ public class SqlDocsExplainTests
     {
         var html = await _client.GetStringAsync("/sql/playground");
         Assert.That(html, Does.Contain("id=\"explain-sql\""));
-        Assert.That(html, Does.Contain("id=\"sql-plan\""));
+        Assert.That(html, Does.Contain("<ul id=\"sql-plan\" class=\"plan-tree\" aria-label=\"Query operators\"></ul>"));
+        Assert.That(html, Does.Contain("Expand or collapse an operator"));
+        Assert.That(html, Does.Contain("id=\"sql-plan-json\""));
         Assert.That(html, Does.Contain("id=\"sql-columns\""));
+        Assert.That(html, Does.Contain("Statement structure"));
+        Assert.That(html, Does.Contain("Raw AST JSON"));
+        Assert.That(html, Does.Contain("id=\"sql-ast-json\""));
+        Assert.That(html, Does.Not.Contain("<code id=\"sql-ast\""));
         Assert.That(html, Does.Contain("id=\"demo-schema\""));
         using var examples = JsonDocument.Parse(await _client.GetStringAsync("/assets/sql-examples.json"));
         var example = examples.RootElement.EnumerateArray().Single(item => item.GetProperty("id").GetString() == exampleId);

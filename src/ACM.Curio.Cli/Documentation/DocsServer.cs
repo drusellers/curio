@@ -33,9 +33,11 @@ public static class DocsServer
         var app = builder.Build();
         app.Use(async (context, next) =>
         {
-            var interactive = string.Equals(context.Request.Path.Value?.TrimEnd('/'), "/sql/playground", StringComparison.OrdinalIgnoreCase);
+            var path = context.Request.Path.Value?.TrimEnd('/');
+            var interactive = string.Equals(path, "/sql/playground", StringComparison.OrdinalIgnoreCase);
+            var visualizer = string.Equals(path, "/tools/plan-visualizer", StringComparison.OrdinalIgnoreCase);
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" +
-                (interactive ? "; script-src 'self'; connect-src 'self'" : "");
+                (interactive ? "; script-src 'self'; connect-src 'self'" : visualizer ? "; script-src 'self'" : "");
             context.Response.Headers.CacheControl = "no-cache";
             context.Response.Headers.XContentTypeOptions = "nosniff";
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -48,6 +50,11 @@ public static class DocsServer
         var examples = DocsCatalog.ReadResource("playground-examples.json");
         app.MapMethods("/assets/sql-playground.js", ["GET", "HEAD"], () => Results.Text(script, "text/javascript; charset=utf-8"));
         app.MapMethods("/assets/sql-examples.json", ["GET", "HEAD"], () => Results.Text(examples, "application/json; charset=utf-8"));
+        foreach (var name in new[] { "plan-tree.js", "plan-visualizer.js" })
+        {
+            var asset = DocsCatalog.ReadResource(name);
+            app.MapMethods("/assets/" + name, ["GET", "HEAD"], () => Results.Text(asset, "text/javascript; charset=utf-8"));
+        }
         var playground = new SqlPlaygroundApi();
         app.Lifetime.ApplicationStopped.Register(playground.Dispose);
         app.MapPost("/api/sql/parse", (Func<HttpContext, Task<IResult>>)playground.HandleAsync);

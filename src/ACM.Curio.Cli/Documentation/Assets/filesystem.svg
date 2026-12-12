@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" role="img" aria-labelledby="title description">
-  <title id="title">The Curio database directory and page files</title>
-  <desc id="description">A database initially has primary.dat. Creating tables adds catalog.dat and table files named by hexadecimal table IDs. Every page file stores consecutive 4096-byte pages starting at offsets 0, 4096, and 8192, without a separate file header.</desc>
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#186848"/></marker></defs>
-  <rect width="1120" height="800" rx="16" fill="#f7f6f2"/>
-  <g font-family="system-ui, sans-serif" fill="#252d29">
+<svg class="docs-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" role="img" aria-labelledby="filesystem-title filesystem-description">
+  <title id="filesystem-title">The Curio database directory and page files</title>
+  <desc id="filesystem-description">A database initially has primary.dat. Creating tables adds catalog.dat and table files named by hexadecimal table IDs. Every page file stores consecutive 4096-byte pages starting at offsets 0, 4096, and 8192, without a separate file header.</desc>
+  <defs><marker id="filesystem-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent, #a8d5be)"/></marker></defs>
+  <rect width="1120" height="800" rx="16" fill="var(--bg, #191e1c)"/>
+  <g font-family="system-ui, sans-serif" fill="var(--ink, #e4eae6)">
     <text x="36" y="46" font-size="28" font-weight="700">A database is a directory</text>
-    <text x="36" y="77" font-size="17" fill="#5d6962">Data Source=./data/my-database · relative to the working directory at open time</text>
-    <rect x="36" y="106" width="1048" height="250" rx="10" fill="#e4efe7" stroke="#b9d2c1"/>
+    <text x="36" y="77" font-size="17" fill="var(--muted, #a5b3aa)">Data Source=./data/my-database · relative to the working directory at open time</text>
+    <rect x="36" y="106" width="1048" height="250" rx="10" fill="var(--panel, #242b27)" stroke="var(--line, #3d4942)"/>
     <text x="60" y="149" font-family="ui-monospace, monospace" font-size="23" font-weight="700">my-database/</text>
-    <path d="M80 163v155m0-125h35m-35 42h35m-35 42h35m-35 41h35" fill="none" stroke="#186848" stroke-width="2"/>
+    <path d="M80 163v155m0-125h35m-35 42h35m-35 42h35m-35 41h35" fill="none" stroke="var(--accent, #a8d5be)" stroke-width="2"/>
     <g font-family="ui-monospace, monospace" font-size="20">
       <text x="130" y="199">primary.dat</text><text x="130" y="241">catalog.dat</text>
       <text x="130" y="283">table-00000001.dat</text><text x="130" y="324">table-00000002.dat</text>
@@ -19,22 +19,22 @@
       <text x="565" y="283">Table ID 1 · independent heap pages</text>
       <text x="565" y="324">Table ID 2 · if a second table is created</text>
     </g>
-    <path d="M353 358V402" stroke="#186848" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M353 358V402" stroke="var(--accent, #a8d5be)" stroke-width="3" marker-end="url(#filesystem-arrow)"/>
     <text x="36" y="435" font-size="19" font-weight="700">Inside each page file — three-page example, 12,288 bytes</text>
     <g font-size="19" text-anchor="middle">
-      <rect x="36" y="465" width="349" height="112" fill="#c7d8ee" stroke="#b6c7de"/>
+      <rect x="36" y="465" width="349" height="112" fill="var(--selected, #2e3e34)" stroke="var(--line, #3d4942)"/>
       <text x="210" y="507" font-weight="700">Page 0</text><text x="210" y="543">4096 bytes</text>
-      <rect x="385" y="465" width="349" height="112" fill="#cce4d3" stroke="#b9d2c1"/>
+      <rect x="385" y="465" width="349" height="112" fill="var(--selected, #2e3e34)" stroke="var(--line, #3d4942)"/>
       <text x="559" y="507" font-weight="700">Page 1</text><text x="559" y="543">4096 bytes</text>
-      <rect x="734" y="465" width="350" height="112" fill="#e4d6ee" stroke="#d0bbdf"/>
+      <rect x="734" y="465" width="350" height="112" fill="var(--panel, #242b27)" stroke="var(--line, #3d4942)"/>
       <text x="909" y="507" font-weight="700">Page 2</text><text x="909" y="543">4096 bytes</text>
     </g>
     <g font-family="ui-monospace, monospace" font-size="17">
       <text x="36" y="608">0</text><text x="385" y="608">4096</text><text x="734" y="608">8192</text><text x="1084" y="608" text-anchor="end">12288</text>
     </g>
     <text x="36" y="650" font-size="18" font-weight="700">No separate file header. Catalog page 0 slot 0 contains its bootstrap record.</text>
-    <text x="36" y="695" font-size="17" fill="#5d6962">Each table has its own page numbers. Row identity is (table ID, page, slot).</text>
-    <text x="36" y="730" font-size="17" fill="#5d6962">Optional indexes add indexes.dat, index-ID.dat, and temporary dirty markers.</text>
-    <text x="36" y="765" font-size="17" fill="#5d6962">Docs and SVGs are bundled in the CLI, not copied to the database directory.</text>
+    <text x="36" y="695" font-size="17" fill="var(--muted, #a5b3aa)">Each table has its own page numbers. Row identity is (table ID, page, slot).</text>
+    <text x="36" y="730" font-size="17" fill="var(--muted, #a5b3aa)">Optional indexes add indexes.dat, index-ID.dat, and temporary dirty markers.</text>
+    <text x="36" y="765" font-size="17" fill="var(--muted, #a5b3aa)">Docs and SVGs are bundled in the CLI, not copied to the database directory.</text>
   </g>
 </svg>

@@ -16,10 +16,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../README.md;../../TYPES.md;../../FORMAT.md;../../PLAN.md;../../FEATURES.md;../../DURABILITY-ROADMAP.md;../../NEXT_STEP.md;../../HISTORY.md;../../STORAGE.md;../../FILESYSTEM.md;../../PAGES.md;../../TABLES.md;../../BUFFER.md;../../AUDIT.md;../../HEAP-CHECK.md;../../TRANSACTIONS.md;../../DURABILITY.md;../../WAL.md;../../WAL-PAGES.md;../../WAL-REGISTRY.md;../../INDEXES.md;../../QUERIES.md;../../PARSING.md;../../SQL.md;../../SQL-SELECT.md;../../SQL-INSERT.md;../../SQL-UPDATE.md;../../SQL-DELETE.md;../../SQL-CREATE-TABLE.md;../../SQL-DROP-TABLE.md;../../SQL-PLAYGROUND.md"
+    <EmbeddedResource Include="../../README.md;../../TYPES.md;../../FORMAT.md;../../PLAN.md;../../FEATURES.md;../../DURABILITY-ROADMAP.md;../../NEXT_STEP.md;../../HISTORY.md;../../STORAGE.md;../../FILESYSTEM.md;../../PAGES.md;../../TABLES.md;../../BUFFER.md;../../AUDIT.md;../../HEAP-CHECK.md;../../TRANSACTIONS.md;../../DURABILITY.md;../../WAL.md;../../WAL-PAGES.md;../../WAL-REGISTRY.md;../../INDEXES.md;../../QUERIES.md;../../PARSING.md;../../SQL.md;../../SQL-SELECT.md;../../SQL-INSERT.md;../../SQL-UPDATE.md;../../SQL-DELETE.md;../../SQL-CREATE-TABLE.md;../../SQL-DROP-TABLE.md;../../SQL-PLAYGROUND.md;../../PLAN-VISUALIZER.md"
                       LogicalName="Curio.Docs.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Documentation/styles.css" LogicalName="Curio.Docs.styles.css" />
-    <EmbeddedResource Include="Documentation/playground.html;Documentation/playground.js;Documentation/playground-examples.json" LogicalName="Curio.Docs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Documentation/playground.html;Documentation/playground.js;Documentation/playground-examples.json;Documentation/plan-tree.js;Documentation/plan-visualizer.js;Documentation/plan-visualizer.html" LogicalName="Curio.Docs.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Documentation/Assets/*.svg" LogicalName="Curio.Docs.Assets.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

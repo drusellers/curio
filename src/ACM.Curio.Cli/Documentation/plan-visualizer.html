@@ -1,0 +1,22 @@
+<div class="plan-workspace">
+  <form id="plan-form">
+    <label for="plan-source">Curio plan JSON</label>
+    <p class="field-help" id="plan-help">Paste CLI --explain output, a bare plan, or a playground Explain response. Maximum 262,144 characters.</p>
+    <textarea id="plan-source" aria-describedby="plan-help" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="parse-controls">
+      <button type="submit">Visualize plan</button>
+      <button type="button" id="plan-example">Load example</button>
+      <button type="button" id="plan-clear">Clear</button>
+    </div>
+  </form>
+  <section aria-labelledby="plan-result-heading">
+    <h2 id="plan-result-heading">Operator tree</h2>
+    <p id="plan-status" role="status" aria-live="polite">Paste a plan or load an example to begin.</p>
+    <div class="parse-controls">
+      <button type="button" id="plan-expand" disabled>Expand all</button>
+      <button type="button" id="plan-collapse" disabled>Collapse all</button>
+    </div>
+    <ul id="visualized-plan" class="plan-tree" aria-label="Query plan operators"></ul>
+  </section>
+  <noscript>This tool requires JavaScript. Pasted plans are processed only in your browser.</noscript>
+</div>

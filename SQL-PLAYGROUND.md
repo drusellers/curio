@@ -8,7 +8,9 @@ CURIOPLAYGROUND
 
 ## Using the playground
 
-Choose an example above or write your own. **Parse SQL** (Ctrl+Enter/⌘+Enter) inspects syntax without resolving names or types. **Explain SELECT** binds names/types and shows the operator tree, result columns (including nullability), and expandable JSON with the same `{ plan, columns }` shape as CLI `--explain`. Parser counters remain parsing statistics, not query costs, row estimates, or execution timings.
+Choose an example above or write your own. **Parse SQL** (Ctrl+Enter/⌘+Enter) inspects syntax without resolving names or types. Its default output is an expandable **Statement structure** tree with readable clause labels and excerpts from your SQL, not a JSON dump. Source spans and the complete serialized AST remain in the collapsed **Raw AST JSON** disclosure; parser counters are tucked into **Parser diagnostics**. **Explain SELECT** binds names/types and shows the operator tree, result columns (including nullability), and expandable JSON with the same `{ plan, columns }` shape as CLI `--explain`. The operator tree starts expanded; click an operator's disclosure (or focus it with Tab and press Enter/Space) to hide or show its inputs. Branch connectors preserve join input order, and descriptions wrap rather than requiring horizontal scrolling. Leaf scans have no disclosure. Raw Plan JSON remains available underneath.
+
+Parser counters remain parsing statistics, not query costs, row estimates, or execution timings.
 
 Use “Focus error in editor” to jump to a syntax error or select a binding-error span, including EOF. Edited input clears stale ASTs/plans/errors and cancels pending work; late responses cannot replace newer results. Loading another example replaces the editor contents. No SQL is stored in local storage or put in a share URL. The default single-table SELECT example explains filtering, output-alias ordering, and a literal limit; the left-join example also binds, while the parameterized example requires values that this playground does not accept.
 
